@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.5</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.6</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}#top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;right:10px;pointer-events:none;display:flex;flex-direction:column;gap:6px}#title{letter-spacing:2px;font:700 16px Georgia,serif;text-shadow:0 2px 3px #162015}#title small{font:10px system-ui;letter-spacing:1px;color:#dac69a}#stats{display:flex;gap:5px;flex-wrap:wrap}#stats span,#message{background:#222a22e8;border:1px solid #697055;border-radius:7px;padding:6px 9px;white-space:nowrap}#message{font-size:12px;white-space:normal;align-self:flex-start;max-width:95%}#bottom{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 9px);display:flex;flex-direction:column;gap:6px;pointer-events:none}#bottom>div{display:flex;flex-wrap:wrap;gap:5px}#bottom button{pointer-events:auto;font-size:12px}#build{background:#20281edb;padding:6px;border-radius:10px;align-self:flex-start}#wave{background:#9e7440;border-color:#cdb07b;color:#fff4db}#map{margin-left:auto}#diag{position:absolute;top:45%;left:10%;width:80%;background:#29332b;padding:18px;border:1px solid #969b7f;border-radius:12px;text-align:center}#legend{color:#d5c9ab;font-size:11px;text-shadow:0 1px 3px #151b12;align-self:flex-start;background:#1f281ed4;padding:5px 8px;border-radius:5px}
 #game{height:100dvh}#top,#bottom{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
 #title{color:#fff2cf}#gold{color:#f5ce7e}#inspect{order:-1;background:#19231eed;padding:7px;align-self:flex-start;border-radius:6px;color:#eddbb6;font-size:12px}
 #tower svg{vertical-align:middle;margin-right:5px}#build{padding:0;background:none}#upgrade{background:#724f2c}button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}#bottom #cancel{font-size:17px}
 @media(max-width:850px){#bottom button{padding:6px;font-size:11px}#stats{font-size:11px}#message{font-size:11px}#stats span{padding:5px}#bottom>div{gap:3px}}
-@media(max-width:520px){#bottom>div:last-child{display:grid;grid-template-columns:repeat(4,1fr)}#map{margin:0}#minus{grid-row:2;grid-column:1}#plus{grid-row:2;grid-column:4}#overview{grid-row:1;grid-column:4}}
+@media(max-width:520px){#bottom>div:last-child{display:grid;grid-template-columns:repeat(4,1fr)}#map{margin:0}#minus{grid-row:2;grid-column:1}#plus{grid-row:2;grid-column:4}#overview{grid-row:1;grid-column:4}#bottom #speed{position:absolute;bottom:84px;right:0;min-width:44px}#inspect{max-width:calc(100% - 48px)}}
 @media(max-height:500px){#top{flex-direction:row;align-items:center}#message{position:absolute;top:34px}#bottom{gap:3px}#title{font-size:12px}#inspect{position:absolute;bottom:46px;left:260px;max-width:48%}}
 </style></head><body>
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
-<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.5</small></div><div id="stats"><span id="gold">Золото 160</span><span id="hp">Замок 100%</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
-<div id="bottom"><div id="build"><button id="tower"><svg width="20" height="22" viewBox="0 0 24 24"><path stroke="#dfae72" stroke-width="2" fill="none" d="M5 23L8 9H16L19 23M6 22L17 11M18 22L7 11M3 9H21V5H3ZM7 5V1M17 5V1"/></svg>Башня · 45</button><button id="upgrade" hidden></button><button id="cancel" hidden>×</button></div><span id="inspect" hidden></span><div><button id="wave">Начать волну</button><button id="pause">Пауза</button><button id="reset">Заново</button><button id="minus">−</button><button id="map">К замку</button><button id="canyon">Каньон</button><button id="overview">Вся карта</button><button id="plus">+</button></div></div>
+<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.6</small></div><div id="stats"><span id="gold">Золото 160</span><span id="hp">Замок 100%</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
+<div id="bottom"><div id="build"><button id="tower"><svg width="20" height="22" viewBox="0 0 24 24"><path stroke="#dfae72" stroke-width="2" fill="none" d="M5 23L8 9H16L19 23M6 22L17 11M18 22L7 11M3 9H21V5H3ZM7 5V1M17 5V1"/></svg>Башня · 45</button><button id="upgrade" hidden></button><button id="cancel" hidden>×</button></div><span id="inspect" hidden></span><div><button id="wave">Начать волну</button><button id="speed" aria-label="Скорость волны">×2</button><button id="pause">Пауза</button><button id="reset">Заново</button><button id="minus">−</button><button id="map">К замку</button><button id="canyon">Каньон</button><button id="overview">Вся карта</button><button id="plus">+</button></div></div>
 <script>
 (function(){"use strict";
 const $=id=>document.getElementById(id),cv=$("game");let c=cv.getContext("2d");if(!c){$("diag").textContent="Canvas недоступен";return;}
@@ -21,7 +21,17 @@ let W=390,H=780,D=1,z=.7,cx=1230,cy=740,clock=0,prev=0,paused=false,mode=null,ho
 function rand(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;};}const r=rand(7341);
 function roadY(x){let t=Math.max(0,Math.min(1,(ROAD_END-x)/(ROAD_END-SPAWN)));return KY+Math.sin(t*TAU*1.65)*276*Math.sin(Math.PI*t)+Math.sin(t*Math.PI)*110;}
 function riverX(y){return 408+96*Math.sin(y*.004)+35*Math.sin(y*.009);}
-function occupied(x,y){return (x>KX-750&&x<KX+750&&y>KY-680&&y<KY+680)||Math.abs(x-riverX(y))<119||(x<ENTRY&&Math.abs(y-roadY(x))<104)||(x>400&&x<2350&&Math.abs(y-roadY(x))<235);}
+const trails=[
+ [1130,2860,-184],[1730,3820,306],[2700,5120,-440],[3970,5810,355]
+];
+function trailY(branch,x){
+ const [a,b,height]=branch,t=(x-a)/(b-a);
+ return roadY(x)+height*Math.sin(Math.PI*t)*(1+.12*Math.sin(3*Math.PI*t));
+}
+function nearTrail(x,y,pad){
+ return trails.some(b=>x>=b[0]-pad&&x<=b[1]+pad&&Math.abs(y-trailY(b,x))<pad);
+}
+function occupied(x,y){return nearTrail(x,y,62)|| (x>KX-750&&x<KX+750&&y>KY-680&&y<KY+680)||Math.abs(x-riverX(y))<119||(x<ENTRY&&Math.abs(y-roadY(x))<104)||(x>400&&x<2350&&Math.abs(y-roadY(x))<235);}
 const cliffs=[];
 for(const side of [-1,1]){
  // Irregular spurs follow the banks, leaving a continuous approach to the gate.
@@ -96,6 +106,16 @@ function terrain(x,y,size,scale){
  for(let j=Math.floor((y-110)/16)*16;j<=y+size+130;j+=16)river.push([riverX(j),j]);
  for(const [color,width] of [["#505a38",172],["#a9a073",154],["#75948a",138],["#476e6c",121],["#507976",94]])path(g,river,color,width);
  for(let i=Math.max(260,Math.floor((x-140)/10)*10);i<=Math.min(ENTRY,x+size+160);i+=10)road.push([i,roadY(i)]);
+ for(const branch of trails){
+  if(x+size+80<branch[0]||x-80>branch[1])continue;
+  const line=[];
+  for(let u=branch[0];u<=branch[1];u+=10)line.push([u,trailY(branch,u)]);
+  for(const [color,width] of [["#82693948",54],["#a4875088",43],["#b39964",30],["#bca26e",19]])path(g,line,color,width);
+  if(detail)for(const [u,v] of line){
+   const t=rand(u*717);
+   for(let j=0;j<7;j++)ellipse(g,u+t()*9,v+t()*44-22,1+t()*2,1.3,j%2?"#674d3044":"#ffeaba55");
+  }
+ }
  if(road.length){
   if(x+size+160>=ENTRY)road.push([ENTRY,KY]);
   for(const [col,w] of [["#73603755",117],["#89733e88",108],["#aa8854",99],["#bc9d67",87],["#c2a371",66]])path(g,road,col,w);
@@ -216,7 +236,7 @@ function place(x,y){
   selected=buildings.filter(b=>b.type==="tower").sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y)).find(b=>Math.hypot(x-b.x,y-b.y)<Math.max(24,16/z))||null;
   sync();return;
  }
- if(!canBuild(x,y)){message("Выбери свободное место у крепости, вне дороги.");return;}
+ if(!canBuild(x,y)){message("Выбери свободную землю вне дорог и препятствий.");return;}
  const tower={type:"tower",x,y,level:1,cd:0};
  buildings.push(tower);
  if(!routes()){
@@ -225,8 +245,28 @@ function place(x,y){
  selected=tower;resources.gold-=levels[0].cost;
  mode=hover=null;message("Дозорная башня построена.");sync();
 }
+// Use the very same cell seeds as terrain, including the decorative shrubs.
+function clearGround(x,y){
+ if(x<55||x>MW-55||y<55||y>MH-55||x<riverX(y)+150)return false;
+ if(cliffs.some(b=>Math.abs(x-b.x)<b.w+40&&Math.abs(y-b.y)<b.h*.92+42))return false;
+ if(nearTrail(x,y,57))return false;
+ for(let j=Math.floor((y-100)/160);j<=Math.floor((y+100)/160);j++){
+  for(let i=Math.floor((x-100)/160);i<=Math.floor((x+100)/160);i++){
+   const a=i*160,b=j*160,t=rand(Math.imul(i,73471)^Math.imul(j,137631)^160);
+   t();
+   for(let n=0;n<(.87+Math.sin(a*.003)*Math.cos(b*.005))*4;n++){
+    const u=a+t()*160,v=b+t()*160,s=.48+t()*1.24;
+    if(occupied(u,v))continue;
+    t();
+    if(Math.hypot(u-x,v-y)<30+27*s)return false;
+   }
+   if(!occupied(a,b)&&Math.hypot(a-x,b-y)<40)return false;
+  }
+ }
+ return true;
+}
 function canBuild(x,y){
- return resources.gold>=levels[0].cost&&Math.abs(x-KX)<990&&Math.abs(y-KY)<820&&Math.hypot(x-KX,y-KY)>403&&
+ return resources.gold>=levels[0].cost&&clearGround(x,y)&&Math.hypot(x-KX,y-KY)>403&&
  (x>ENTRY+40||Math.abs(y-roadY(x))>87)&&buildings.every(b=>Math.hypot(x-b.x,y-b.y)>(b.type==="tower"?55:70))&&foes.every(f=>Math.hypot(x-f.x,y-f.y)>70);
 }
 $("upgrade").onclick=()=>{
@@ -235,7 +275,7 @@ $("upgrade").onclick=()=>{
  if(!next||resources.gold<next.cost)return;
  resources.gold-=next.cost;selected.level++;message("Башня улучшена.");sync();
 };
-function newGame(){selected=null;resources={gold:160};health=100;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];arrows=[];remaining=0;cleared=0;random=rand(510);guards=watch.map(([x,y])=>({x,y,cd:0,phase:0,kind:"archer"}));buildings=[{type:"house",x:KX+385,y:KY-195},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450},{type:"tower",level:1,x:KX-440,y:KY-145},{type:"tower",level:1,x:KX-440,y:KY+145}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
+function newGame(){rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};health=100;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];arrows=[];remaining=0;cleared=0;random=rand(510);guards=watch.map(([x,y])=>({x,y,cd:0,phase:0,kind:"archer"}));buildings=[{type:"house",x:KX+385,y:KY-195},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450},{type:"tower",level:1,x:KX-440,y:KY-145},{type:"tower",level:1,x:KX-440,y:KY+145}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
 function message(s){$("message").textContent=s;}
 function resize(){W=Math.max(1,cv.clientWidth||window.innerWidth);H=Math.max(1,cv.clientHeight||window.innerHeight);D=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*D);cv.height=Math.round(H*D);clamp();}
 function focus(){z=Math.min(1.05,Math.max(.33,Math.min(W/1020,H/1080)));cx=KX;cy=KY;clamp();}
@@ -256,7 +296,7 @@ function steer(p,angle,speed,dt){
  const diff=angle-(p.dir||0);
  p.dir=(p.dir||0)+Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*9);
  p.speed=(p.speed||0)+(speed-(p.speed||0))*Math.min(1,dt*5);
- p.step=(p.step||0)+p.speed*dt*.19;
+ p.step=(p.step||0)+p.speed*dt*.19*(p.cadence||1);
  p.x+=Math.cos(p.dir)*p.speed*dt;p.y+=Math.sin(p.dir)*p.speed*dt;
 }
 function human(p,bow,near,phase){
@@ -424,7 +464,12 @@ for(let j=0;j<=MH/160;j++)for(let i=0;i<=KX/160;i++){
   const x=a+t()*160,y=b+t()*160,s=.48+t()*1.24;
   if(occupied(x,y))continue;
   t();
-  if(s>.72)block(fixed,x,y,6,6);
+  if(s>.72){
+   for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){
+    const id=cell(x,y)+j*cols+k;
+    if((gx(id)-x)**2+(gy(id)-y)**2<(12+5*s)**2)fixed[id]=1;
+   }
+  }
  }
 }
 let sources=[],posts=[];
@@ -462,13 +507,23 @@ function clearLine(x,y,u,v){
  return true;
 }
 function waypoint(f){
+ // Aim for an individual corridor when there is space. Keep the distance
+ // field as a fallback whenever the direct path crosses an obstacle.
+ const spread=Math.min(1,Math.max(0,(ENTRY-f.x-120)/1250));
+ const target=Math.min((cols-1)*20,f.x+200);
+ const y=KY+f.gate+spread*(f.lane+95*Math.sin(f.phase+target*.003));
+ const ty=f.y+Math.max(-102,Math.min(102,(y-f.y)*.45));
+ if(target>f.x+90&&clearLine(f.x,f.y,target,ty)){
+  f.tx=target;f.ty=ty;return;
+ }
+
  let i=cell(f.x,f.y),best=i;
  for(let n=0;n<9&&dist[i]>1;n++){
   let next=i,score=Infinity;
   for(const d of offsets){
    const j=i+d;
    if(dist[j]<=0||dist[j]>=dist[i])continue;
-   const lane=roadY(gx(j))+f.lane*Math.min(1,(ENTRY-gx(j))/700);
+   const lane=y;
    const cost=Math.abs(gy(j)-lane)+(d===1?-6:0);
    if(cost<score){score=cost;next=j;}
   }
@@ -480,39 +535,58 @@ function waypoint(f){
 }
 function spawn(){
  const n=spawned++,a=n*2.399+day*.41;
- const pool=sources[n%3],i=pool[Math.floor(random()*pool.length)];
+ const pool=sources[n%3];
+ let i=pool[Math.floor(random()*pool.length)];
+ for(let tries=0;foes.some(f=>(f.x-gx(i))**2+(f.y-gy(i))**2<784);tries++){
+  if(tries>30){spawned--;return false;}
+  i=pool[Math.floor(random()*pool.length)];
+ }
  const ratio=Math.min(.76,(day-1)*.021);
  const orc=Math.floor((n+1)*ratio)>Math.floor(n*ratio);
  const f={x:gx(i),y:gy(i),phase:a,kind:orc?"orc":"goblin",
   hp:(orc?7:3)+Math.floor((day-1)/3),reserved:0,pace:108*(.91+.18*random()),
-  lane:(random()-.5)*410,dir:0,speed:0};
- waypoint(f);foes.push(f);
+  lane:(random()-.5)*980,gate:random()*194-97,dir:0,speed:0,
+  step:random()*TAU,cadence:.9+random()*.2,radius:orc?10:7};
+ waypoint(f);foes.push(f);return true;
 }
 const heads=new Int32Array(fixed.length);
+// Bins are 32 units wide. A move per simulation tick is shorter
+// than the spare clearance around a pair of orcs.
+const binCols=Math.ceil(MW/32);
+function crowdCell(x,y){return Math.floor(x/32)+Math.floor(y/32)*binCols;}
+function fitMove(f,x,y){
+ if(x>(cols-1)*20||dist[cell(x,y)]<=0)return false;
+ const id=crowdCell(x,y);
+ for(let j=id-binCols;j<=id+binCols;j+=binCols)for(let k=j-1;k<=j+1;k++){
+  for(let h=heads[k];h;){
+   const p=foes[h-1];h=p.next;
+   if(p!==f&&(p.x-x)**2+(p.y-y)**2<(p.radius+f.radius)**2)return false;
+  }
+ }
+ return true;
+}
 function advance(dt){
  for(let i=0;i<foes.length;i++){
   const f=foes[i],id=cell(f.x,f.y);
-  f.bin=id;f.next=heads[id];heads[id]=i+1;
+  f.bin=id;f.bucket=crowdCell(f.x,f.y);f.next=heads[f.bucket];heads[f.bucket]=i+1;
+  f.ox=f.x;f.oy=f.y;
  }
  for(const f of foes){
   const id=f.bin;
   if(dist[id]<(f.best??Infinity)){f.best=dist[id];f.since=clock;}
   // At tight bends fall back to the next adjacent cell, avoiding corner cutting.
-  if(f.recover||clock-f.since>.72){
-   if(!f.recover){
-    f.recover=id;f.steps=4;
+  if(dist[id]>1&&(f.recover||clock-f.since>.72)){
+   if(!f.recover||dist[f.recover]>=dist[id]){
+    const next=offsets.find(k=>dist[id+k]===dist[id]-1);
+    f.recover=id+next;
    }
    const dx=gx(f.recover)-f.x,dy=gy(f.recover)-f.y,d=Math.hypot(dx,dy);
    const length=Math.min(d,f.pace*dt);
    if(d>.001){
     f.x+=dx*length/d;f.y+=dy*length/d;
-    f.dir=Math.atan2(dy,dx);f.step=(f.step||0)+length*.19;
+    f.dir=Math.atan2(dy,dx);f.step=(f.step||0)+length*.19*f.cadence;
    }
-   if(d<=length){
-    const j=f.recover;
-    if(--f.steps&&dist[j]>1)f.recover=j+offsets.find(k=>dist[j+k]===dist[j]-1);
-    else{f.recover=0;f.since=clock;f.repath=true;}
-   }
+   if(clock-f.since<.72){f.recover=0;f.repath=true;}
    continue;
   }
   if(dist[id]===1){
@@ -521,12 +595,12 @@ function advance(dt){
   }
   if(Math.abs(f.tx-f.x)+Math.abs(f.ty-f.y)<11||f.repath){waypoint(f);f.repath=false;}
   let sx=0,sy=0;
-  for(let j=id-cols;j<=id+cols;j+=cols)for(let k=j-1;k<=j+1;k++){
+  for(let j=f.bucket-binCols;j<=f.bucket+binCols;j+=binCols)for(let k=j-1;k<=j+1;k++){
    for(let h=heads[k];h;){
     const p=foes[h-1];h=p.next;
     if(p===f)continue;
     const dx=f.x-p.x,dy=f.y-p.y,d2=dx*dx+dy*dy;
-    if(d2<324){const q=1-Math.sqrt(d2)/18;sx+=dx*q;sy+=dy*q;}
+    if(d2<961){const q=1-Math.sqrt(d2)/31;sx+=dx*q;sy+=dy*q;}
    }
   }
   const x=f.x,y=f.y,angle=Math.atan2(f.ty-y,f.tx-x);
@@ -538,7 +612,21 @@ function advance(dt){
    f.x=x;f.y=y;f.dir=angle;f.repath=true;
   }
  }
- for(const f of foes)heads[f.bin]=0;
+ // Resolve proposed positions one at a time against committed neighbours.
+ for(const f of foes){f.nx=f.x;f.ny=f.y;f.x=f.ox;f.y=f.oy;}
+ for(const f of foes){
+  const u=f.nx-f.x,v=f.ny-f.y;
+  if(fitMove(f,f.nx,f.ny)){f.x=f.nx;f.y=f.ny;}
+  else{
+   const side=Math.sin(f.phase)>0?1:-1;
+   for(const angle of [side*.68,-side*.68,side*1.35,-side*1.35,side*1.92,-side*1.92]){
+    const x=f.x+u*Math.cos(angle)-v*Math.sin(angle),y=f.y+v*Math.cos(angle)+u*Math.sin(angle);
+    if(fitMove(f,x,y)){f.x=x;f.y=y;f.repath=true;break;}
+   }
+  }
+  f.vx=(f.x-f.ox)/dt;f.vy=(f.y-f.oy)/dt;
+ }
+ for(const f of foes)heads[f.bucket]=0;
 }
 function shoot(dt){
  let front=0;
@@ -554,7 +642,12 @@ function shoot(dt){
    b.pull=Math.min(1,b.pull+dt/.14);
    if(b.pull>=1){
     const x=b.x+9*Math.cos(b.aim),y=b.y+9*Math.sin(b.aim);
-    arrows.push({x,y,f,damage:b.shot,t:0,duration:.10+Math.hypot(f.x-x,f.y-y)/800});
+    // Freeze the predicted impact point at release. The target reference
+    // is only used to settle the reserved damage, never for rendering.
+    const duration=.09+Math.hypot(f.x-x,f.y-y)/880;
+    const endX=Math.min((cols-1)*20,f.x+f.vx*duration);
+    const endY=f.y+f.vy*duration;
+    arrows.push({x,y,dx:endX-x,dy:endY-y,f,damage:b.shot,t:0,duration});
     b.target=null;b.pull=0;b.dir=b.aim;
    }
   }else if(!b.cd&&front>=b.x-stats.range){
@@ -578,7 +671,7 @@ function shoot(dt){
  }
 }
 function arrow(a){
- const t=a.t/a.duration,dx=a.f.x-a.x,dy=a.f.y-a.y;
+ const t=a.t/a.duration,dx=a.dx,dy=a.dy;
  const h=Math.min(24,Math.hypot(dx,dy)*.105);
  const x=a.x+dx*t,y=a.y+dy*t-4*h*t*(1-t);
  if(!visible(x,y,30)||z<.16)return;
@@ -606,7 +699,7 @@ if(active){
  if(foes.length<360){
   spawnTimer-=dt;
   while(spawnTimer<=0&&remaining>0&&foes.length<360){
-   spawn();remaining--;spawnTimer+=Math.max(.115,.21-day*.003);
+   if(!spawn()){spawnTimer=.08;break;}remaining--;spawnTimer+=Math.max(.115,.21-day*.003);
   }
  }
  advance(dt);shoot(dt);
@@ -645,8 +738,21 @@ if(visible(KX,KY,398))fortress();for(const b of buildings)if(visible(b.x,b.y))bu
 for(const p of people)if(visible(p.x,p.y))unit(p,false);horde();for(const a of arrows)arrow(a);
 if(mode&&hover){c.globalAlpha=.6;building({type:mode,x:hover[0],y:hover[1]});c.globalAlpha=1;c.strokeStyle=canBuild(...hover)?"#dce4a8":"#bc7764";c.lineWidth=2;c.strokeRect(hover[0]-19,hover[1]-19,38,38);}c.restore();}
 function zoom(n,x=W/2,y=H/2){let a=world(x,y);z=Math.max(minimum(),Math.min(4,n));cx=a[0]-(x-W/2)/z;cy=a[1]-(y-H/2)/z;clamp();}
-function frame(t){let dt=prev?Math.min(.075,(t-prev)/1000):0;prev=t;while(dt>0){const step=Math.min(dt,1/30);update(step);dt-=step;}draw();sync();requestAnimationFrame(frame);}
-$("tower").onclick=()=>{selected=null;mode=mode?null:"tower";hover=null;message(mode?"Коснись свободной земли у крепости.":"Выбери башню для улучшения.");sync();};$("cancel").onclick=()=>{selected=null;mode=null;hover=null;message("Выбери башню для улучшения.");sync();};$("wave").onclick=wave;$("pause").onclick=()=>{paused=!paused;sync();};$("reset").onclick=newGame;$("map").onclick=focus;$("canyon").onclick=()=>{cx=1250;cy=roadY(1250);z=Math.max(.22,Math.min(.75,W/1900));clamp();};$("overview").onclick=()=>{cx=MW/2;cy=MH/2;z=minimum();clamp();};$("plus").onclick=()=>zoom(z*1.22);$("minus").onclick=()=>zoom(z/1.22);
+let rate=2,accumulator=0;
+$("speed").onclick=()=>{rate=3-rate;$("speed").textContent="×"+rate;};
+function tick(elapsed){
+ if(paused||ended)return;
+ accumulator+=elapsed*(active?rate:1);
+ const interval=1/60;
+ while(accumulator+1e-10>=interval){
+  update(interval);accumulator-=interval;
+ }
+}
+function frame(t){
+ const elapsed=prev?Math.min(.15,Math.max(0,(t-prev)/1000)):0;
+ prev=t;tick(elapsed);draw();sync();requestAnimationFrame(frame);
+}
+$("tower").onclick=()=>{selected=null;mode=mode?null:"tower";hover=null;message(mode?"Коснись свободной земли вне дорог.":"Выбери башню для улучшения.");sync();};$("cancel").onclick=()=>{selected=null;mode=null;hover=null;message("Выбери башню для улучшения.");sync();};$("wave").onclick=wave;$("pause").onclick=()=>{paused=!paused;sync();};$("reset").onclick=newGame;$("map").onclick=focus;$("canyon").onclick=()=>{cx=1250;cy=roadY(1250);z=Math.max(.22,Math.min(.75,W/1900));clamp();};$("overview").onclick=()=>{cx=MW/2;cy=MH/2;z=minimum();clamp();};$("plus").onclick=()=>zoom(z*1.22);$("minus").onclick=()=>zoom(z/1.22);
 let pts=new Map(),gesture=null;
 function pos(e){let rect=cv.getBoundingClientRect();return {x:e.clientX-rect.left,y:e.clientY-rect.top};}
 function start(id,p){pts.set(id,p);if(pts.size===1)gesture={x:p.x,y:p.y,moved:false};else if(gesture)gesture.moved=true;}
