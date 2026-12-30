@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.14</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.15</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}#top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;right:10px;pointer-events:none;display:flex;flex-direction:column;gap:6px}#title{letter-spacing:2px;font:700 16px Georgia,serif;text-shadow:0 2px 3px #162015}#title small{font:10px system-ui;letter-spacing:1px;color:#dac69a}#stats{display:flex;gap:5px;flex-wrap:wrap}#stats span,#message{background:#222a22e8;border:1px solid #697055;border-radius:7px;padding:6px 9px;white-space:nowrap}#message{font-size:12px;white-space:normal;align-self:flex-start;max-width:95%}#bottom{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 9px);display:flex;flex-direction:column;gap:6px;pointer-events:none}#bottom>div{display:flex;flex-wrap:wrap;gap:5px}#bottom button{pointer-events:auto;font-size:12px}#build{background:#20281edb;padding:6px;border-radius:10px;align-self:flex-start}#wave{background:#9e7440;border-color:#cdb07b;color:#fff4db}#map{margin-left:auto}#diag{position:absolute;top:45%;left:10%;width:80%;background:#29332b;padding:18px;border:1px solid #969b7f;border-radius:12px;text-align:center}#legend{color:#d5c9ab;font-size:11px;text-shadow:0 1px 3px #151b12;align-self:flex-start;background:#1f281ed4;padding:5px 8px;border-radius:5px}
 #game{height:100dvh}#top,#bottom{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
@@ -25,7 +25,7 @@
 @media(max-width:370px){#stats{max-width:290px}}
 </style><link rel="stylesheet" href="menu.css?v=8"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
-<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.14</small></div><div id="stats"><span id="gold">Золото 160</span><span class="meter" id="gateHP">Ворота 2500</span><span class="meter" id="hallHP">Ратуша 5000</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
+<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.15</small></div><div id="stats"><span id="gold">Золото 160</span><span class="meter" id="gateHP">Ворота 2500</span><span class="meter" id="hallHP">Ратуша 5000</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
 <div id="bottom"><div id="build"><button id="tower"><svg width="20" height="22" viewBox="0 0 24 24"><path stroke="#dfae72" stroke-width="2" fill="none" d="M5 23L8 9H16L19 23M6 22L17 11M18 22L7 11M3 9H21V5H3ZM7 5V1M17 5V1"/></svg>Башня · 45</button><button id="upgrade" hidden></button><button id="cancel" hidden>×</button></div><span id="inspect" hidden></span><div><button id="wave">Начать волну</button><button id="speed" aria-label="Скорость волны">×2</button><button id="pause">Пауза</button><button id="reset">Заново</button><button id="minus">−</button><button id="map">К замку</button><button id="canyon">Каньон</button><button id="overview">Вся карта</button><button id="plus">+</button></div></div>
 <section id="menu" aria-label="Главное меню">
  <div id="home">
@@ -42,7 +42,7 @@
   </div>
   <button id="back">Назад</button>
  </section>
- <span id="version">v0.0.14</span>
+ <span id="version">v0.0.15</span>
 </section>
 <dialog id="loss" aria-labelledby="fallen">
  <h2 id="fallen">КОРОЛЕВСТВО ПАЛО</h2>
@@ -59,8 +59,8 @@
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=11s"></script>
 <script src="destruction.js?v=13"></script>
-<script src="characters.js?v=14"></script>
-<script src="crowd.js?v=14"></script>
+<script src="characters.js?v=15"></script>
+<script src="crowd.js?v=15"></script>
 <script src="effects.js?v=14"></script>
 <script src="menu.js?v=12"></script>
 <script>
@@ -376,7 +376,8 @@ function cliff(q,b){let {x,y,w,h,k}=b;let base=[[x-w*.72,y+h*.38],[x-w*.86,y-h*.
   if(i===5||i===4)poly(q,[a,b,base[i]],"#24251e46");
  }
  path(q,[[x-5,y-h*.54],[x+5,y-h*.25],[x+w*.20,y-h*.12]],"#787b6a",2);}
-let random=rand(510),selected=null,ui="";
+let random=rand(510),selected=null;
+const ui={};
 const levels=[
  {cost:45,range:185,damage:1,cd:.4,name:"Дозорная"},
  {cost:60,range:210,damage:2,cd:.38,name:"Укреплённая"},
@@ -397,8 +398,11 @@ function sync(){
  const l=selected?.level;
  if(lastGate!==Math.ceil(gateHP)){lastGate=Math.ceil(gateHP);meter("gateHP","Ворота",gateHP,gateMax);}
  if(lastHall!==Math.ceil(hallHP)){lastHall=Math.ceil(hallHP);meter("hallHP","Ратуша",hallHP,hallMax);}
- const key=[l,resources.gold,day,active,ended,paused,mode,remaining+foes.length].join();
- if(key===ui)return;ui=key;
+ const total=remaining+foes.length;
+ if(ui.level===l&&ui.gold===resources.gold&&ui.day===day&&ui.active===active&&
+    ui.ended===ended&&ui.paused===paused&&ui.mode===mode&&ui.total===total&&ui.posts===posts.length)return;
+ ui.level=l;ui.gold=resources.gold;ui.day=day;ui.active=active;
+ ui.ended=ended;ui.paused=paused;ui.mode=mode;ui.total=total;ui.posts=posts.length;
  $("gold").textContent="Золото "+resources.gold;
 
  $("count").textContent="Башни "+(posts.length-guards.length);
@@ -465,7 +469,7 @@ $("upgrade").onclick=()=>{
  resources.gold-=next.cost;selected.level++;message("Башня улучшена.");sync();
 };
 const impacts=createImpacts();
-function newGame(){impacts.reset();frozenView=null;destruction.reset();collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};gateHP=gateMax;hallHP=hallMax;played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=rand(510);guards=watch.map(([x,y])=>({x,y,cd:0,phase:0,kind:"archer"}));buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450},{type:"tower",level:1,x:KX-440,y:KY-145},{type:"tower",level:1,x:KX-440,y:KY+145}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
+function newGame(){front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;destruction.reset();collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};gateHP=gateMax;hallHP=hallMax;played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=rand(510);guards=watch.map(([x,y])=>({x,y,cd:0,phase:0,kind:"archer"}));buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450},{type:"tower",level:1,x:KX-440,y:KY-145},{type:"tower",level:1,x:KX-440,y:KY+145}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
 function defeat(){
  ended=true;active=false;mode=hover=selected=null;
  Sound.stop();pts.clear();gesture=null;
@@ -934,7 +938,8 @@ for(let j=0;j<=MH/160;j++)for(let i=0;i<=KX/160;i++){
   }
  }
 }
-let sources=[],posts=[];
+let sources=[],posts=[],front=0,dangerX=0;
+let moveSerial=0,travelTime=0,lastMove=1/60;
 function routes(){
  dist.fill(0);
  for(let i=0;i<fixed.length;i++)if(fixed[i])dist[i]=-1;
@@ -967,6 +972,9 @@ function routes(){
  }
  for(const f of foes){f.recover=0;f.best=Infinity;f.repath=true;}
  posts=guards.concat(buildings.filter(b=>b.type==="tower"));
+ // Include upgrade range and a safety margin before switching to combat cadence.
+ dangerX=gateLine-100;
+ for(const p of posts)dangerX=Math.min(dangerX,p.x-levels[levels.length-1].range-32);
  return sources.every(a=>a.length)&&foes.every(f=>dist[cell(f.x,f.y)]>0);
 }
 function clearLine(x,y,u,v){
@@ -1025,98 +1033,122 @@ function fitMove(f,x,y){
  if(x>gateLine+9&&x<portalExit&&Math.abs(y-KY)>24*gateScale-f.radius)return false;
  return crowd.fits(f,x,y,f.radius);
 }
+// Shortest turn, avoiding three transcendental calls per agent.
+function march(f,angle,dt){
+ let delta=angle-f.dir;
+ if(delta>Math.PI)delta-=TAU;
+ if(delta< -Math.PI)delta+=TAU;
+ f.dir+=delta*Math.min(1,dt*9);
+ if(f.dir>Math.PI)f.dir-=TAU;
+ if(f.dir< -Math.PI)f.dir+=TAU;
+ f.speed+=(f.pace-f.speed)*Math.min(1,dt*5);
+ const d=f.speed*dt;
+ f.x+=Math.cos(f.dir)*d;f.y+=Math.sin(f.dir)*d;
+}
+function planMove(f,dt){
+ const id=f.bin;f.attack=0;
+ if(dist[id]<(f.best??Infinity)){f.best=dist[id];f.since=clock;}
+ // Once the doors fall, keep three streams moving through the opening.
+ // Choose by approach side to avoid crossing traffic. Beyond the jambs
+ // spread towards separate places on the town hall frontage.
+ if(!gateHP&&dist[id]>1&&f.x>gateLine-100&&Math.abs(f.y-KY)<125){
+  const lateral=f.y-KY;
+  if(f.slot===undefined)f.slot=Math.max(-1,Math.min(1,Math.round(lateral/20)));
+  const progress=Math.max(0,Math.min(1,(f.x-portalExit)/105));
+  const lane=f.slot*19.5;
+  const goal=lane+progress*(f.slot*36+f.gate);
+  const shift=goal-lateral;
+  const approach=f.x<gateLine&&Math.abs(lateral)>23;
+  const angle=Math.atan2(shift,approach?Math.max(0,gateLine-f.x):25);
+  const step=f.pace*dt;
+  f.x=Math.min(hallLine,f.x+Math.cos(angle)*step);
+  f.y+=Math.sin(angle)*step;
+  f.dir+=Math.atan2(Math.sin(angle-f.dir),Math.cos(angle-f.dir))*Math.min(1,dt*13);
+  f.speed=f.pace;f.recover=0;f.repath=true;
+  return;
+ }
+ // In a packed bend let individual units yield briefly. The different
+ // phases prevent a whole group from repeatedly contesting one cell.
+ if(dist[id]>1&&clock-f.since>1.5&&(clock+f.phase)%1.3<.26){
+  const angle=f.dir+Math.PI+Math.sin(f.phase)*1.1;
+  f.x+=Math.cos(angle)*dt*55;f.y+=Math.sin(angle)*dt*55;
+  f.recover=0;f.repath=true;return;
+ }
+ // At tight bends fall back to the next adjacent cell, avoiding corner cutting.
+ if(dist[id]>1&&(f.recover||clock-f.since>.72)){
+  if(!f.recover||dist[f.recover]>=dist[id]){
+   for(let j=0;j<4;j++){
+    const next=id+offsets[j];
+    if(dist[next]===dist[id]-1){f.recover=next;break;}
+   }
+  }
+  const dx=gx(f.recover)-f.x,dy=gy(f.recover)-f.y,d=Math.hypot(dx,dy);
+  const length=Math.min(d,f.pace*dt);
+  if(d>.001){
+   f.x+=dx*length/d;f.y+=dy*length/d;
+   f.dir=Math.atan2(dy,dx);f.step=(f.step||0)+length*.19*f.cadence;
+  }
+  if(clock-f.since<.72){f.recover=0;f.repath=true;}
+  return;
+ }
+ if(dist[id]===1){
+  f.since=clock;f.speed=0;f.attack=.15+.15*Math.sin(clock*7+f.phase);
+  f.dir=0;
+  const damage=(f.kind==="orc"?42:24)*dt;
+  if(gateHP>0){
+   gateHP=Math.max(0,gateHP-damage);
+   if(!gateHP){
+    routes();
+    message("Ворота пали. Защитите ратушу!");
+   }
+  }else hallHP=Math.max(0,hallHP-damage);
+  return;
+ }
+ // Spread optional steering corrections over four batches. Blocked cells,
+ // layout changes and reaching a waypoint always trigger an immediate path.
+ if(f.repath||Math.abs(f.tx-f.x)+Math.abs(f.ty-f.y)<11||
+    (f.adjust&&((moveSerial+f.index)&3)===0)){
+  waypoint(f);f.repath=f.adjust=false;
+ }
+ crowd.separate(f);
+ const x=f.x,y=f.y,angle=Math.atan2(f.ty-y,f.tx-x);
+ march(f,angle,dt);
+ const u=Math.min((cols-1)*20,f.x+f.pushX*dt);
+ const v=f.y+f.pushY*dt;
+ if(dist[cell(u,v)]>0){f.x=u;f.y=v;}
+ else if(dist[cell(f.x,f.y)]<=0||f.x>(cols-1)*20){
+  f.x=x;f.y=y;f.dir=angle;f.repath=true;
+ }
+}
+// The grid already holds the initial pair forces. Commit positions in order
+// so later actors see resolved neighbours without a second position buffer.
 function advance(dt){
+ moveSerial++;
+ front=0;
+ const halfW=W/(2*z)+40,halfH=H/(2*z)+40;
  for(let i=0;i<foes.length;i++){
   const f=foes[i],id=cell(f.x,f.y);
   f.bin=id;
-  f.ox=f.x;f.oy=f.y;
- }
- for(const f of foes){
-  const id=f.bin;f.attack=0;
-  if(dist[id]<(f.best??Infinity)){f.best=dist[id];f.since=clock;}
-  // Once the doors fall, keep three streams moving through the opening.
-  // Choose by approach side to avoid crossing traffic. Beyond the jambs
-  // spread towards separate places on the town hall frontage.
-  if(!gateHP&&dist[id]>1&&f.x>gateLine-100&&Math.abs(f.y-KY)<125){
-   const lateral=f.y-KY;
-   if(f.slot===undefined)f.slot=Math.max(-1,Math.min(1,Math.round(lateral/20)));
-   const progress=Math.max(0,Math.min(1,(f.x-portalExit)/105));
-   const lane=f.slot*19.5;
-   const goal=lane+progress*(f.slot*36+f.gate);
-   const shift=goal-lateral;
-   const approach=f.x<gateLine&&Math.abs(lateral)>23;
-   const angle=Math.atan2(shift,approach?Math.max(0,gateLine-f.x):25);
-   const step=f.pace*dt;
-   f.x=Math.min(hallLine,f.x+Math.cos(angle)*step);
-   f.y+=Math.sin(angle)*step;
-   f.dir+=Math.atan2(Math.sin(angle-f.dir),Math.cos(angle-f.dir))*Math.min(1,dt*13);
-   f.speed=f.pace;f.recover=0;f.repath=true;
-   continue;
-  }
-  // In a packed bend let individual units yield briefly. The different
-  // phases prevent a whole group from repeatedly contesting one cell.
-  if(dist[id]>1&&clock-f.since>1.5&&(clock+f.phase)%1.3<.26){
-   const angle=f.dir+Math.PI+Math.sin(f.phase)*1.1;
-   f.x+=Math.cos(angle)*dt*55;f.y+=Math.sin(angle)*dt*55;
-   f.recover=0;f.repath=true;continue;
-  }
-  // At tight bends fall back to the next adjacent cell, avoiding corner cutting.
-  if(dist[id]>1&&(f.recover||clock-f.since>.72)){
-   if(!f.recover||dist[f.recover]>=dist[id]){
-    const next=offsets.find(k=>dist[id+k]===dist[id]-1);
-    f.recover=id+next;
-   }
-   const dx=gx(f.recover)-f.x,dy=gy(f.recover)-f.y,d=Math.hypot(dx,dy);
-   const length=Math.min(d,f.pace*dt);
-   if(d>.001){
-    f.x+=dx*length/d;f.y+=dy*length/d;
-    f.dir=Math.atan2(dy,dx);f.step=(f.step||0)+length*.19*f.cadence;
-   }
-   if(clock-f.since<.72){f.recover=0;f.repath=true;}
-   continue;
-  }
-  if(dist[id]===1){
-   f.since=clock;f.speed=0;f.attack=.15+.15*Math.sin(clock*7+f.phase);
-   f.dir=0;
-   const damage=(f.kind==="orc"?42:24)*dt;
-   if(gateHP>0){
-    gateHP=Math.max(0,gateHP-damage);
-    if(!gateHP){
-     routes();
-     message("Ворота пали. Защитите ратушу!");
-    }
-   }else hallHP=Math.max(0,hallHP-damage);
-   continue;
-  }
-  if(Math.abs(f.tx-f.x)+Math.abs(f.ty-f.y)<11||f.repath){waypoint(f);f.repath=false;}
-  crowd.separate(f);
-  const x=f.x,y=f.y,angle=Math.atan2(f.ty-y,f.tx-x);
-  steer(f,angle,f.pace,dt);
-  const u=Math.min((cols-1)*20,f.x+f.pushX*dt);
-  const v=f.y+f.pushY*dt;
-  if(dist[cell(u,v)]>0){f.x=u;f.y=v;}
-  else if(dist[cell(f.x,f.y)]<=0||f.x>(cols-1)*20){
-   f.x=x;f.y=y;f.dir=angle;f.repath=true;
-  }
- }
- // Resolve proposed positions one at a time against committed neighbours.
- for(const f of foes){f.nx=f.x;f.ny=f.y;f.x=f.ox;f.y=f.oy;}
- for(const f of foes){
-  const u=f.nx-f.x,v=f.ny-f.y;
-  if(!u&&!v){f.vx=f.vy=0;f.motion*=.8;f.facing=f.dir;continue;}
-  if(fitMove(f,f.nx,f.ny)){f.x=f.nx;f.y=f.ny;}
+  f.ox=f.x;f.oy=f.y;f.oldHeading=f.facing;
+  planMove(f,dt);
+  const nx=f.x,ny=f.y,u=nx-f.ox,v=ny-f.oy;
+  f.x=f.ox;f.y=f.oy;
+  if(!u&&!v){front=Math.max(front,f.x);f.vx=f.vy=0;f.motion*=.8;f.facing=f.dir;continue;}
+  if(fitMove(f,nx,ny)){f.x=nx;f.y=ny;}
   // Slide parallel to an obstacle when two neighbours block the diagonal.
-  else if(f.recover&&Math.abs(u)>.1&&fitMove(f,f.nx,f.y)){f.x=f.nx;}
-  else if(f.recover&&Math.abs(v)>.1&&fitMove(f,f.x,f.ny)){f.y=f.ny;}
+  else if(f.recover&&Math.abs(u)>.1&&fitMove(f,nx,f.y)){f.x=nx;}
+  else if(f.recover&&Math.abs(v)>.1&&fitMove(f,f.x,ny)){f.y=ny;}
   else{
    const side=Math.sin(f.phase)>0?1:-1;
    for(let i=0;i<detours.length;i++){
     const cs=detours[i][0],sn=side*detours[i][1];
     const x=f.x+u*cs-v*sn,y=f.y+v*cs+u*sn;
-    if(fitMove(f,x,y)){f.x=x;f.y=y;f.repath=true;break;}
+    if(fitMove(f,x,y)){f.x=x;f.y=y;f.adjust=true;break;}
    }
   }
-  crowd.settle(f,dt);
+  front=Math.max(front,f.x);
+  const detailed=z>.18&&Math.abs(f.x-cx)<halfW&&Math.abs(f.y-cy)<halfH;
+  crowd.settle(f,dt,detailed||((moveSerial+f.index)&3)===0);
   if(!gateHP&&f.slot!==undefined&&!f.attack){
    const moved=Math.hypot(f.vx,f.vy);
    f.speed=moved;f.step+=moved*dt*.19*f.cadence;
@@ -1127,11 +1159,8 @@ function advance(dt){
    }
   }
  }
-
 }
 function shoot(dt){
- let front=0;
- for(const f of foes)front=Math.max(front,f.x);
  for(const b of posts){
   const stats=levels[(b.level||1)-1];
   b.cd=Math.max(0,b.cd-dt);
@@ -1159,11 +1188,7 @@ function shoot(dt){
     b.target=null;b.pull=0;b.dir=b.aim;
    }
   }else if(!b.cd&&front>=b.x-stats.range){
-   let best=null,rank=Infinity;
-   for(const f of foes){
-    if(f.reserved>=f.hp||dist[f.bin]>=rank)continue;
-    if((f.x-b.x)**2+(f.y-b.y)**2<=stats.range**2){best=f;rank=dist[f.bin];}
-   }
+   const best=crowd.target(b,stats.range,dist);
    if(best){
     b.target=best;b.shot=stats.damage;best.reserved+=b.shot;
     b.pull=0;b.cd=stats.cd;b.dir=b.dir??Math.PI;
@@ -1229,19 +1254,33 @@ for(const p of people){
  p.attack=v?0:.15+.14*Math.sin(clock*3+p.phase);
 }
 if(active){
- crowd.rebuild(foes);
- if(foes.length<456){
-  spawnTimer-=dt;
-  while(spawnTimer<=0&&remaining>0&&foes.length<456){
-   if(!spawn()){spawnTimer=.08;break;}remaining--;spawnTimer+=Math.max(.115,.21-day*.003);
+ // Keep spawn timers, archers, arrows and siege damage on the 60 Hz clock.
+ // Before contact use a 30 Hz movement clock. The camera never selects
+ // the combat cadence. A spawn also needs an up-to-date index.
+ travelTime+=dt;
+ if(foes.length<456)spawnTimer-=dt;
+ const spawning=foes.length<456&&remaining>0&&spawnTimer<=0;
+ if(travelTime>=1/30-1e-10||front>=dangerX||spawning){
+  crowd.rebuild(foes);
+  if(spawning){
+   while(spawnTimer<=0&&remaining>0&&foes.length<456){
+    if(!spawn()){spawnTimer=.08;break;}remaining--;spawnTimer+=Math.max(.115,.21-day*.003);
+   }
   }
+  lastMove=travelTime;
+  advance(lastMove);travelTime=0;
  }
- advance(dt);
  if(hallHP<=0){Sound.stop();collapse();}
  destruction.damage(gateHP/gateMax,hallHP/hallMax);
  if(ended)return;
+ const beforeShots=cleared;
  shoot(dt);
-let live=0;for(let i=0;i<foes.length;i++)if(foes[i].hp>0)foes[live++]=foes[i];foes.length=live;if(remaining===0&&foes.length===0){active=false;day++;resources.gold+=35;earn+=35;message(day===31?"30 волн отражены · +35 золота. Далее бесконечный режим.":"Волна отражена · +35 золота");}}
+ if(cleared!==beforeShots){
+  let live=0;
+  for(let i=0;i<foes.length;i++)if(foes[i].hp>0)foes[live++]=foes[i];
+  foes.length=live;
+ }
+ if(remaining===0&&foes.length===0){active=false;day++;resources.gold+=35;earn+=35;message(day===31?"30 волн отражены · +35 золота. Далее бесконечный режим.":"Волна отражена · +35 золота");}}
 }
 // Cache static masonry at two resolutions. Only the standard moves.
 const castleLayers=new Map();
@@ -1280,7 +1319,8 @@ function fortress(){
 }
 function horde(){
  const dx=W/(2*z),dy=H/(2*z);
- Characters.draw(c,foes,z,clock,cx-dx,cy-dy,cx+dx,cy+dy);
+ const alpha=ended?1:Math.max(0,Math.min(1,(travelTime+accumulator)/lastMove));
+ Characters.draw(c,foes,z,clock,cx-dx,cy-dy,cx+dx,cy+dy,alpha);
 }
 // The simulation is frozen at defeat. Composite the stopped units once,
  // leaving the courtyard, falling masonry and weather free to animate.
@@ -1312,11 +1352,14 @@ let rate=2,accumulator=0;
 $("speed").onclick=()=>{rate=rate%3+1;Sound.speed(rate);$("speed").textContent="×"+rate;};
 function tick(elapsed){
  if(paused||ended)return;
- accumulator+=elapsed*(active?rate:1);
  const interval=1/60;
- while(accumulator+1e-10>=interval){
-  update(interval);accumulator-=interval;
- }
+ // Six steps sustain x3 at 30 FPS, two more absorb occasional jitter.
+ // Under sustained overload slow time
+ // rather than queueing a growing debt or jumping through collisions.
+ accumulator+=elapsed*(active?rate:1);
+ const due=Math.floor((accumulator+1e-10)/interval);
+ accumulator=Math.max(0,accumulator-due*interval);
+ for(let i=0;i<Math.min(8,due)&&!ended;i++)update(interval);
 }
 // Use only existing forest blocks. Audio never generates terrain.
 function nearestTree(){

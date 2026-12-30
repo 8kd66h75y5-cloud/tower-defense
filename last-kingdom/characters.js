@@ -104,12 +104,27 @@ const Characters=(()=>{
   if(f.motion<3)return Math.floor(t*2.5+f.phase)%4;
   return 4+Math.floor(f.gait*6/Math.PI)%12;
  }
- function draw(c,list,z,t,left,top,right,bottom){
+ // At medium zoom a full turn is only a few dozen pixels at the blade.
+ // Cache the 12 sampled poses at 32 headings. Painting directly into the
+ // atlas avoids an extra resampling pass and per-unit canvas state changes.
+ function headings(s){
+  if(s.headings)return s.headings;
+  const a=document.createElement("canvas");
+  a.width=40*32;a.height=40*12;
+  const q=a.getContext("2d");
+  for(let row=0;row<12;row++)for(let d=0;d<32;d++){
+   q.setTransform(1,0,0,1,20+40*d,20+40*row);
+   q.rotate(d*Math.PI/16);
+   pose(q,s,row<2?row*2+1:row*2,false);
+  }
+  return s.headings=a;
+ }
+ function draw(c,list,z,t,left,top,right,bottom,alpha=1){
   const body=smooth((z-.18)/.24),near=smooth((z-.85)/.46);
   const reach=21+2/z;
   c.save();
   for(let i=0;i<list.length;i++){
-   const f=list[i],x=f.x,y=f.y;
+   const f=list[i],x=f.x+(1-alpha)*((f.ox??f.x)-f.x),y=f.y+(1-alpha)*((f.oy??f.y)-f.y);
    if(x<left-reach||x>right+reach||y<top-reach||y>bottom+reach)continue;
    const s=types.get(f.kind);
    if(body<1){
@@ -117,8 +132,17 @@ const Characters=(()=>{
     c.globalAlpha=1-body;c.fillStyle=s.far;c.fillRect(x-w*.5,y-w*.42,w,w*.84);
    }
    if(!body)continue;
-   c.save();c.translate(x,y);c.rotate(f.facing??f.dir);
-   const id=frame(f,t);
+   const angle=f.facing??f.dir;
+   let turn=(f.oldHeading??angle)-angle;
+   if(turn>Math.PI)turn-=2*Math.PI;
+   if(turn< -Math.PI)turn+=2*Math.PI;
+   const id=frame(f,t),heading=angle+turn*(1-alpha);
+   if(body===1&&near===0){
+    const dir=Math.round(heading*(16/Math.PI))&31,w=40*s.size;
+    c.drawImage(headings(s),dir*40,(id>>1)*40,40,40,x-w/2,y-w/2,w,w);
+    continue;
+   }
+   c.save();c.translate(x,y);c.rotate(heading);
    // Medium LOD samples every second pose, with the same pivot and footprint.
    paint(c,s,1,id<4?id|1:id&~1,body*(1-near**3));
    paint(c,s,2,id,near);
