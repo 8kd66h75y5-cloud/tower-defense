@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.10</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.11</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}#top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;right:10px;pointer-events:none;display:flex;flex-direction:column;gap:6px}#title{letter-spacing:2px;font:700 16px Georgia,serif;text-shadow:0 2px 3px #162015}#title small{font:10px system-ui;letter-spacing:1px;color:#dac69a}#stats{display:flex;gap:5px;flex-wrap:wrap}#stats span,#message{background:#222a22e8;border:1px solid #697055;border-radius:7px;padding:6px 9px;white-space:nowrap}#message{font-size:12px;white-space:normal;align-self:flex-start;max-width:95%}#bottom{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 9px);display:flex;flex-direction:column;gap:6px;pointer-events:none}#bottom>div{display:flex;flex-wrap:wrap;gap:5px}#bottom button{pointer-events:auto;font-size:12px}#build{background:#20281edb;padding:6px;border-radius:10px;align-self:flex-start}#wave{background:#9e7440;border-color:#cdb07b;color:#fff4db}#map{margin-left:auto}#diag{position:absolute;top:45%;left:10%;width:80%;background:#29332b;padding:18px;border:1px solid #969b7f;border-radius:12px;text-align:center}#legend{color:#d5c9ab;font-size:11px;text-shadow:0 1px 3px #151b12;align-self:flex-start;background:#1f281ed4;padding:5px 8px;border-radius:5px}
 #game{height:100dvh}#top,#bottom{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
@@ -10,7 +10,7 @@
 @media(max-height:500px){#top{flex-direction:row;align-items:center}#message{position:absolute;top:34px}#bottom{gap:3px}#title{font-size:12px}#inspect{position:absolute;bottom:46px;left:260px;max-width:48%}}
 </style><link rel="stylesheet" href="menu.css?v=8"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
-<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.10</small></div><div id="stats"><span id="gold">Золото 160</span><span id="hp">Замок 100%</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
+<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.11</small></div><div id="stats"><span id="gold">Золото 160</span><span id="hp">Замок 100%</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
 <div id="bottom"><div id="build"><button id="tower"><svg width="20" height="22" viewBox="0 0 24 24"><path stroke="#dfae72" stroke-width="2" fill="none" d="M5 23L8 9H16L19 23M6 22L17 11M18 22L7 11M3 9H21V5H3ZM7 5V1M17 5V1"/></svg>Башня · 45</button><button id="upgrade" hidden></button><button id="cancel" hidden>×</button></div><span id="inspect" hidden></span><div><button id="wave">Начать волну</button><button id="speed" aria-label="Скорость волны">×2</button><button id="pause">Пауза</button><button id="reset">Заново</button><button id="minus">−</button><button id="map">К замку</button><button id="canyon">Каньон</button><button id="overview">Вся карта</button><button id="plus">+</button></div></div>
 <section id="menu" aria-label="Главное меню">
  <div id="home">
@@ -27,13 +27,13 @@
   </div>
   <button id="back">Назад</button>
  </section>
- <span id="version">v0.0.10</span>
+ <span id="version">v0.0.11</span>
 </section>
 <div id="curtain"></div>
 <script src="settings.js?v=8"></script>
 <script src="audio.js?v=10"></script>
 <script src="weather.js?v=10"></script>
-<script src="atmosphere.js?v=10"></script>
+<script src="atmosphere.js?v=11"></script>
 <script src="menu.js?v=8"></script>
 <script>
 (function(){"use strict";
@@ -127,6 +127,8 @@ for(const side of [-1,1]){
  }
 }
 cliffs.sort((a,b)=>a.y-b.y);
+const cliffLeft=Math.min(...cliffs.map(b=>b.x))-400;
+const cliffRight=Math.max(...cliffs.map(b=>b.x))+400;
 const tiles=new Map();
 function shade(g,x,y,w,h,color){
  g.save();g.translate(x,y);g.scale(w,h);
@@ -134,31 +136,127 @@ function shade(g,x,y,w,h,color){
  grad.addColorStop(0,color);grad.addColorStop(1,"transparent");
  g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore();
 }
-function grove(g,x,y,s,k,rng,detail){
+function grove(g,s,k,rng){
  const palette=[["#344b30","#526a39","#86904d"],["#414d29","#948735","#c1ad59"],["#714826","#b88939","#d9b560"],["#663d27","#a35930","#cd863e"],["#55382a","#8e4431","#b65f3e"]];
  const [dark,mid,light]=k===1&&s>1.2?["#66552a","#a97e35","#ceb15a"]:
   k===3&&s<1?["#654128","#925231","#bd7746"]:palette[k];
- const aspect=.68+rng()*.52;
- g.save();g.translate(x,y);g.scale(s,s*aspect);
- if(detail)shade(g,9,13,35,27,"#182311ad");
+ g.save();
+ shade(g,9,13,35,27,"#182311ad");
  ellipse(g,2,4,19,18,dark);
  const count=5+Math.floor(rng()*4);
  for(let i=0;i<count;i++){
   const a=i*TAU/count,u=Math.cos(a)*13,v=Math.sin(a)*13,b=7+rng()*7;
   ellipse(g,u,v,b,b,dark);ellipse(g,u-2,v-3,b*.92,b*.84,mid);
-  if(detail)ellipse(g,u-4,v-6,b*.67,b*.46,light);
+  ellipse(g,u-4,v-6,b*.67,b*.46,light);
  }
  ellipse(g,-3,-5,14,13,mid);
  ellipse(g,-7,-10,10,7,light);
- if(detail)for(let i=0;i<36;i++){
+ for(let i=0;i<36;i++){
   const a=rng()*TAU,d=rng()*23;
   ellipse(g,Math.cos(a)*d,Math.sin(a)*d,1+rng()*2,1.4,i%2?"#fff7a035":"#211b1238");
  }
  g.restore();
 }
+// A fixed world grid keeps tree seeds, overlap order and shadows independent
+// of terrain tile resolution. The sprite includes the entire shadow footprint.
+const forestCache=new Map(),foliage=[],blockSize=640;
+function treeSprite(k,s,seed){
+ const hue=k===1&&s>1.2?5:k===3&&s<1?6:k;
+ const id=hue*8+(seed&7);
+ if(!foliage[id]){
+  const sprite=document.createElement("canvas");
+  sprite.width=sprite.height=240;
+  const q=sprite.getContext("2d");
+  q.translate(96,96);q.scale(2.5,2.5);
+  const rng=rand(id*37183+17);
+  // Aspect is applied separately for each world position.
+  grove(q,s,k,rng);
+  // Pre-filter small crowns once instead of shrinking the full texture
+  // thousands of times on every camera move in WebKit.
+  sprite.small=document.createElement("canvas");
+  sprite.small.width=sprite.small.height=80;
+  const mini=sprite.small.getContext("2d");
+  mini.imageSmoothingQuality="high";mini.drawImage(sprite,0,0,80,80);
+  foliage[id]=sprite;
+ }
+ return foliage[id];
+}
+function paintTree(q,t,offset,scale=z){
+ q.drawImage(scale*t.s<.8?t.sprite.small:t.sprite,t.left+offset,t.top+offset*.28,t.width,t.height);
+}
+function forestBlock(i,j){
+ const x=i*blockSize,y=j*blockSize;
+ const block={x,y,fixed:[],trees:[]};
+ const rocks=cliffs.filter(b=>Math.abs(x+320-b.x)<b.w+430&&Math.abs(y+320-b.y)<b.h+430);
+ function add(u,v,s,k){
+  const seed=Math.floor(u*997+v),aspect=.68+rand(seed)()*.52;
+  const tree={x:u,y:v,s,sprite:treeSprite(k,s,seed),left:u-38.4*s,top:v-38.4*s*aspect,
+   width:96*s,height:96*s*aspect,phase:u*.017+v*.009};
+  const fixed=rocks.some(b=>Math.abs(u-b.x)<b.w+65&&Math.abs(v-b.y)<b.h+65);
+  (fixed?block.fixed:block.trees).push(tree);
+ }
+ for(let b=y;b<y+blockSize;b+=160)for(let a=x;a<x+blockSize;a+=160){
+  const t=rand(Math.imul(a/160,73471)^Math.imul(b/160,137631)^160);
+  const density=.87+Math.sin(a*.003)*Math.cos(b*.005),k=t();
+  for(let n=0;n<density*4;n++){
+   const u=a+t()*160,v=b+t()*160,s=.48+t()*1.24;
+   if(!occupied(u,v))add(u,v,s,Math.min(4,Math.floor((k+t())**2*1.52+.19)));
+  }
+  if(!occupied(a,b))add(a,b,.32,1);
+ }
+ return block;
+}
+function forestBlocks(l,t,r,b,visit){
+ for(let j=Math.floor((t-110)/640);j<=Math.floor((b+110)/640);j++)
+  for(let i=Math.floor((l-110)/640);i<=Math.floor((r+110)/640);i++){
+   const key=i+65536*j;
+   let block=forestCache.get(key);
+   if(block)forestCache.delete(key);
+   else block=forestBlock(i,j);
+   forestCache.set(key,block);
+   if(forestCache.size>640)forestCache.delete(forestCache.keys().next().value);
+   visit(block);
+  }
+}
+function forestView(l,t,r,b){
+ const sway=Math.max(0,Math.min(1,(z-.23)/.34));
+ Atmosphere.beginView(sway*sway*(3-2*sway));
+ // Blend complete opaque views, so translucent shadows never stack.
+ // The foreground is still empty here and doubles as the transition buffer.
+ const blend=Math.min(1,Math.max(0,(z-.13)/.07));
+ if(blend<1){
+  const layer=blend?c:bg;
+  if(blend){
+   c.save();c.resetTransform();c.drawImage(backdrop,0,0);c.restore();
+  }
+  forestBlocks(l,t,r,b,block=>{
+   if(!block.overview){
+    const image=document.createElement("canvas");
+    image.width=image.height=144;
+    const q=image.getContext("2d");q.scale(1/6,1/6);q.translate(112-block.x,112-block.y);
+    for(const tree of block.trees)paintTree(q,tree,0,1/6);
+    block.overview=image;
+   }
+   layer.drawImage(block.overview,block.x-112,block.y-112,864,864);
+  });
+  if(!blend)return;
+ }
+ forestBlocks(l,t,r,b,block=>{
+  for(const tree of block.trees){
+   if(tree.x<l-100||tree.x>r+100||tree.y<t-100||tree.y>b+100)continue;
+   if(sway)Atmosphere.addTree(tree);
+   else paintTree(bg,tree,0);
+  }
+ });
+ if(blend<1){
+  bg.save();bg.resetTransform();bg.globalAlpha=1-blend*blend*(3-2*blend);
+  bg.drawImage(cv,0,0);bg.restore();
+  c.save();c.resetTransform();c.clearRect(0,0,cv.width,cv.height);c.restore();
+ }
+}
 function terrain(x,y,size,scale){
  const tile=document.createElement("canvas");
- tile.width=tile.height=516;tile.crowns=[];
+ tile.width=tile.height=516;
  const g=tile.getContext("2d"),detail=scale>=.5;
  g.scale(scale,scale);g.translate(2/scale-x,2/scale-y);
  const pad=2/scale;
@@ -197,19 +295,9 @@ function terrain(x,y,size,scale){
    for(let i=0;i<=304;i+=38)ellipse(g,u+i,KY+d,6,6,"#c0a376");
   }
  }
- cells(160,105,(a,b,t)=>{
-  const density=.87+Math.sin(a*.003)*Math.cos(b*.005);
-  const k=t();
-  for(let i=0;i<density*4;i++){
-   const u=a+t()*160,v=b+t()*160,s=.48+t()*1.24;
-   if(occupied(u,v))continue;
-   const hue=Math.min(4,Math.floor((k+t())**2*1.52+.19));
-   if(scale>=.25&&u>=x&&v>=y&&u<x+size&&v<y+size&&s>.9)
-    tile.crowns.push({x:u,y:v,s,k:hue,detail});
-   if(scale<.25)ellipse(g,u,v,25*s,22*s,["#3e572e","#8c8034","#b18a3d","#9d5a30","#864930"][hue]);
-   else grove(g,u,v,s,hue,rand(Math.floor(u*997+v)),detail);
-  }
-  if(detail&&!occupied(a,b))grove(g,a,b,.32,1,t,true);
+ // Trees overlapping rock faces stay below the cliff layer.
+ if(x+size>=cliffLeft&&x<=cliffRight)forestBlocks(Math.max(x,cliffLeft),y,Math.min(x+size,cliffRight),y+size,block=>{
+  for(const tree of block.fixed)paintTree(g,tree,0,scale);
  });
  for(const b of cliffs)if(b.x>x-270&&b.x<x+size+270&&b.y>y-270&&b.y<y+size+270){
   shade(g,b.x+23,b.y+30,b.w,b.h*.77,"#25241dc0");cliff(g,b);
@@ -220,11 +308,10 @@ const backdrop=document.createElement("canvas");
 backdrop.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
 cv.before(backdrop);
 const bg=backdrop.getContext("2d",{alpha:false});
-let lastView="";
+const lastView=new Float64Array(6);
 function landscape(){
- const view=[cx,cy,z,W,H,D].join();
- if(lastView===view)return;
- lastView=view;Atmosphere.beginView();
+ if(lastView[0]===cx&&lastView[1]===cy&&lastView[2]===z&&lastView[3]===W&&lastView[4]===H&&lastView[5]===D)return;
+ lastView[0]=cx;lastView[1]=cy;lastView[2]=z;lastView[3]=W;lastView[4]=H;lastView[5]=D;
  if(backdrop.width!==cv.width||backdrop.height!==cv.height){backdrop.width=cv.width;backdrop.height=cv.height;}
  bg.setTransform(c.getTransform());
  let scale=z<.075?.0625:z<.19?.125:z<.38?.25:z<.7?.5:z<1.6?1:2;
@@ -241,10 +328,11 @@ function landscape(){
     const oldest=tiles.keys().next().value;
     tiles.get(oldest).width=1;tiles.delete(oldest);
    }
-   Atmosphere.addTile(tile);
-   bg.drawImage(tile,2,2,512,512,x,y,size+.45/z,size+.45/z);
+
+   bg.drawImage(tile,1,1,514,514,x-1/scale,y-1/scale,size+2/scale,size+2/scale);
   }
  }
+ forestView(l,top,l+W/z,top+H/z);
 }
 function ellipse(q,x,y,a,b,color){q.beginPath();q.ellipse(x,y,a,b,0,0,TAU);q.fillStyle=color;q.fill();}
 function path(q,points,col,width){q.beginPath();points.forEach((p,i)=>i?q.lineTo(p[0],p[1]):q.moveTo(p[0],p[1]));q.strokeStyle=col;q.lineWidth=width;q.lineCap="round";q.lineJoin="round";q.stroke();}
@@ -405,7 +493,7 @@ function human(p,bow,near,phase){
   path(c,arc,"#3d291b",2.05);path(c,arc,"#e0ad68",1.05);
   path(c,[upper,nock,lower],"#f0e2bf",.48);
   path(c,[[8.5,-.4],[8.5,2.2]],"#684228",1.6);
-  if(pull)path(c,[nock,[nock[0]+11.2,.9]],"#d2a261",.78);
+  if(pull)c.drawImage(shaft,nock[0]-.9,-.9,15,3.6);
  }
  c.translate(bow?-.15:1.55,bow?-1.35:0);
  ellipse(c,0,0,3.18,3,edge);ellipse(c,.45,0,2.62,2.5,skin);
@@ -1005,7 +1093,13 @@ function shoot(dt){
     const endX=Math.min((cols-1)*20,f.x+f.vx*duration);
     const endY=f.y+f.vy*duration;
     Sound.play("release");
-    arrows.push({x,y,dx:endX-x,dy:endY-y,f,damage:b.shot,t:0,duration});
+    const a=spareArrows.pop()||{};
+    // Match the drawn grip in the archer's local coordinate frame.
+    a.x=x-.9*Math.sin(b.aim);a.y=y+.9*Math.cos(b.aim);
+    a.dx=endX-a.x;a.dy=endY-a.y;
+    a.arc=Math.min(96,Math.hypot(a.dx,a.dy)*.42,Math.abs(a.dx)*1.25+Math.abs(a.dy)*.65);
+    a.f=f;a.damage=b.shot;a.t=0;a.duration=duration;
+    arrows.push(a);
     b.target=null;b.pull=0;b.dir=b.aim;
    }
   }else if(!b.cd&&front>=b.x-stats.range){
@@ -1025,21 +1119,45 @@ function shoot(dt){
   if(a.t<a.duration)continue;
   const f=a.f;f.reserved-=a.damage;Sound.play("hit");
   if(f.hp>0&&(f.hp-=a.damage)<=0){Sound.play(f.kind);resources.gold+=2;cleared++;}
-  arrows.splice(i,1);
+  const last=arrows.pop();
+  if(i<arrows.length)arrows[i]=last;
+  a.f=null;if(spareArrows.length<256)spareArrows.push(a);
  }
 }
-function arrow(a){
- const t=a.t/a.duration,dx=a.dx,dy=a.dy;
- const h=Math.min(24,Math.hypot(dx,dy)*.105);
- const x=a.x+dx*t,y=a.y+dy*t-4*h*t*(1-t);
- if(!visible(x,y,30)||z<.16)return;
- c.save();c.translate(x,y);c.rotate(Math.atan2(dy-4*h*(1-2*t),dx));
- const s=Math.min(2,Math.max(1,.9/z));c.scale(s,s);
- path(c,[[-10,0],[7,0]],"#493320",1.9);
- path(c,[[-10,-.3],[6,-.3]],"#c0935e",.85);
- poly(c,[[11,0],[5,-2],[6,0],[5,2]],"#424745");
- poly(c,[[11,0],[5,-2],[6,0]],"#bcbcae");
- for(const d of [-1,1])poly(c,[[-11,0],[-13,d*2],[-8,d*2],[-5,0]],"#e2d5b6");
+const spareArrows=[];
+const shaft=document.createElement("canvas");
+shaft.width=150;shaft.height=36;
+{
+ const q=shaft.getContext("2d");q.scale(10,10);q.translate(7.5,1.8);
+ q.fillStyle="#402715";q.fillRect(-6.8,-.475,12.5,.95);
+ q.fillStyle="#715034";q.fillRect(-6.8,-.44,12.5,.19);
+ poly(q,[[7.2,0],[4.1,-1.23],[4.6,0],[4.1,1.23]],"#303433");
+ poly(q,[[7.2,0],[4.1,-1.23],[4.6,0]],"#92938b");
+ for(const d of [-1,1])poly(q,[[-6.3,0],[-7.2,d*1.35],[-4.8,d*1.25],[-3,0]],d<0?"#d4c6a9":"#8c7454");
+}
+function volley(){
+ if(!arrows.length)return;
+ const far=z<.76;
+ c.save();
+ if(far){
+  c.beginPath();c.strokeStyle="#402715";c.lineWidth=Math.max(.95,.62/z);
+  c.globalAlpha=Math.min(1,z*4);
+ }
+ for(let i=0;i<arrows.length;i++){
+  const a=arrows[i],u=a.t/a.duration;
+  // Quadratic arc and its exact tangent. No target reads during flight.
+  const x=a.x+a.dx*u,y=a.y+a.dy*u-a.arc*u*(1-u);
+  if(!visible(x,y,9))continue;
+  const dx=a.dx,dy=a.dy-a.arc*(1-2*u);
+  if(far){
+   const k=6.9/(Math.hypot(dx,dy)||1);
+   c.moveTo(x-dx*k,y-dy*k);c.lineTo(x+dx*k,y+dy*k);
+  }else{
+   c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));
+   c.drawImage(shaft,-7.5,-1.8,15,3.6);c.restore();
+  }
+ }
+ if(far)c.stroke();
  c.restore();
 }
 function wave(){if(Menu.active||active||ended||paused)return;Sound.play("horn");active=true;spawned=0;spawnTimer=0;remaining=42+day*8;message((day>30?"Бесконечный режим · "+(day-30):"Волна "+day+"/30")+" · Орда наступает.");sync();}
@@ -1092,11 +1210,10 @@ function horde(){
  }
  c.fillStyle="#83c451";c.fill();
 }
-function canopy(q,x,y,k,s,detail){q.scale(1/s,1/s);grove(q,0,0,s,k,rand(Math.floor(x*997+y)),detail);}
-function draw(){c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-cx,-cy);landscape();Atmosphere.land(c,cx,cy,z,W,H,canopy);
+function draw(){c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-cx,-cy);landscape();Atmosphere.land(c,cx,cy,z,W,H,paintTree);
 if(selected){ellipse(c,selected.x,selected.y,levels[selected.level-1].range,levels[selected.level-1].range,"#f2d98922");c.strokeStyle="#f2d989";c.lineWidth=1/z;c.stroke();}
 if(visible(KX,KY,398))fortress();for(const b of buildings)if(visible(b.x,b.y))building(b);
-for(const p of people)if(visible(p.x,p.y))unit(p,false);horde();for(const a of arrows)arrow(a);
+for(const p of people)if(visible(p.x,p.y))unit(p,false);horde();volley();
 if(mode&&hover){c.globalAlpha=.6;building({type:mode,x:hover[0],y:hover[1]});c.globalAlpha=1;c.strokeStyle=canBuild(...hover)?"#dce4a8":"#bc7764";c.lineWidth=2;c.strokeRect(hover[0]-19,hover[1]-19,38,38);}c.restore();Atmosphere.sky(c,W,H,D,cx,cy,z);}
 function zoom(n,x=W/2,y=H/2){let a=world(x,y);z=Math.max(minimum(),Math.min(4,n));cx=a[0]-(x-W/2)/z;cy=a[1]-(y-H/2)/z;clamp();}
 let rate=2,accumulator=0;

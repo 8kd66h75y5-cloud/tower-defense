@@ -29,10 +29,9 @@ const Atmosphere=(()=>{
  ]),"#1523379c");
  const particles=Array.from({length:384},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
  let weather=Weather.advance(0),trees=[],drift=0,breeze=0,cloudX=0;
- function beginView(){trees=[];}
- function addTile(tile){
-  for(const tree of tile.crowns)trees.push(tree);
- }
+ let sway=0;
+ function beginView(amount){trees.length=0;sway=amount;}
+ function addTree(tree){trees.push(tree);}
  function update(dt,river){
   weather=Weather.advance(dt);
   const w=weather,t=w.time;
@@ -49,25 +48,15 @@ const Atmosphere=(()=>{
    for(let v=top-wrap(top-y,span);v<bottom;v+=span)c.drawImage(image,u,v,span,span);
  }
  function land(c,cx,cy,z,W,H,paint){
-  if(!cfg.weather)return;
   const w=weather,t=w.time,left=cx-W/(2*z),top=cy-H/(2*z),right=2*cx-left,bottom=2*cy-top;
-  if(z>=.25){
-   let count=0;
-   const limit=cfg.quality==="low"?12:cfg.quality==="high"?52:28;
-   for(const tree of trees){
-    const {x,y,s,k}=tree;
-    if(x<left-50||x>right+50||y<top-50||y>bottom+50)continue;
-    if(++count>limit)break;
-    if(!tree.sprite){
-     const sprite=document.createElement("canvas");
-     sprite.width=sprite.height=96;
-     const q=sprite.getContext("2d");q.translate(48,48);q.scale(1.25,1.25);
-     paint(q,x,y,k,s,tree.detail);tree.sprite=sprite;
-    }
-    const a=(.82+3.9*w.gust)*Math.sin(t*1.35+x*.017+y*.009)+w.gust*Math.sin(t*3.4+x);
-    c.drawImage(tree.sprite,x+(a-38.4)*s,y+(.28*a-38.4)*s,76.8*s,76.8*s);
-   }
+  const wind=cfg.weather?sway:0,amp=(.82+3.9*w.gust)*wind;
+  for(let i=0;i<trees.length;i++){
+   const tree=trees[i];
+   const offset=wind&&tree.s>.9?tree.s*(amp*Math.sin(t*1.35+tree.phase)+
+    wind*w.gust*Math.sin(t*3.4+tree.x)):0;
+   paint(c,tree,offset);
   }
+  if(!cfg.weather)return;
   c.save();
   // Local sunlight touches terrain and foliage only, below the gameplay layer.
   layer(c,sun,.24*w.sun,920+cloudX*.21,-280,left,top,right,bottom);
@@ -132,5 +121,5 @@ const Atmosphere=(()=>{
   }
   c.restore();
  }
- return {update,land,sky,beginView,addTile};
+ return {update,land,sky,beginView,addTree};
 })();
