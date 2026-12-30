@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.16</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.17</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}#top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;right:10px;pointer-events:none;display:flex;flex-direction:column;gap:6px}#title{letter-spacing:2px;font:700 16px Georgia,serif;text-shadow:0 2px 3px #162015}#title small{font:10px system-ui;letter-spacing:1px;color:#dac69a}#stats{display:flex;gap:5px;flex-wrap:wrap}#stats span,#message{background:#222a22e8;border:1px solid #697055;border-radius:7px;padding:6px 9px;white-space:nowrap}#message{font-size:12px;white-space:normal;align-self:flex-start;max-width:95%}#bottom{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 9px);display:flex;flex-direction:column;gap:6px;pointer-events:none}#bottom>div{display:flex;flex-wrap:wrap;gap:5px}#bottom button{pointer-events:auto;font-size:12px}#build{background:#20281edb;padding:6px;border-radius:10px;align-self:flex-start}#wave{background:#9e7440;border-color:#cdb07b;color:#fff4db}#map{margin-left:auto}#diag{position:absolute;top:45%;left:10%;width:80%;background:#29332b;padding:18px;border:1px solid #969b7f;border-radius:12px;text-align:center}#legend{color:#d5c9ab;font-size:11px;text-shadow:0 1px 3px #151b12;align-self:flex-start;background:#1f281ed4;padding:5px 8px;border-radius:5px}
 #game{height:100dvh}#top,#bottom{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
@@ -23,9 +23,24 @@
 @media(max-height:500px){#stats{font-size:11px}#stats span{padding:4px}#title{display:none}#message{top:36px}}
 @media(max-width:540px){#stats{gap:3px}#stats span{font-size:10px;padding:4px}#stats .meter{order:-1}}
 @media(max-width:370px){#stats{max-width:290px}}
+#stronghold{pointer-events:auto;color:#f6d596;border-color:#b69861;padding:5px 9px;background:#302b20f5}
+#stronghold:disabled{opacity:1;color:#d9ccb0;border-color:#726952}
+#council{width:min(350px,94vw);max-height:92dvh;background:#222820;color:#eee5cf;border:1px solid #aa905c;padding:18px;border-radius:8px}
+#council::backdrop{background:#12150ecc}
+#council h2{margin:0 0 12px;font:21px Georgia;color:#f4d398}
+#comparison{display:grid;grid-template-columns:1fr auto auto;gap:6px 15px;font-variant-numeric:tabular-nums}
+#comparison b{color:#c3d89c;text-align:right}
+#council p{font-size:12px;color:#d3c9b3}
+#fortify{background:#80592e;border-color:#bb9459}
+@media(max-height:500px){#message{top:100%;margin-top:3px}}
 </style><link rel="stylesheet" href="menu.css?v=8"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
-<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.16</small></div><div id="stats"><span id="gold">Золото 160</span><span class="meter" id="gateHP">Ворота 2500</span><span class="meter" id="hallHP">Ратуша 5000</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
+<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.17</small></div><div id="stats"><span id="gold">Золото 160</span><button id="stronghold"></button><span class="meter" id="wallHP"></span><span class="meter" id="gateHP">Ворота 1800</span><span class="meter" id="hallHP">Ратуша 3800</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
+<dialog id="council" aria-labelledby="plan">
+ <h2 id="plan"></h2><div id="comparison"></div>
+ <p id="funds"></p>
+ <button id="fortify"></button> <button id="dismiss">Закрыть</button>
+</dialog>
 <div id="bottom"><div id="build"><button id="tower"><svg width="20" height="22" viewBox="0 0 24 24"><path stroke="#dfae72" stroke-width="2" fill="none" d="M5 23L8 9H16L19 23M6 22L17 11M18 22L7 11M3 9H21V5H3ZM7 5V1M17 5V1"/></svg>Башня · 45</button><button id="upgrade" hidden></button><button id="cancel" hidden>×</button></div><span id="inspect" hidden></span><div><button id="wave">Начать волну</button><button id="speed" aria-label="Скорость волны">×2</button><button id="pause">Пауза</button><button id="reset">Заново</button><button id="minus">−</button><button id="map">К замку</button><button id="canyon">Каньон</button><button id="overview">Вся карта</button><button id="plus">+</button></div></div>
 <section id="menu" aria-label="Главное меню">
  <div id="home">
@@ -42,7 +57,7 @@
   </div>
   <button id="back">Назад</button>
  </section>
- <span id="version">v0.0.16</span>
+ <span id="version">v0.0.17</span>
 </section>
 <dialog id="loss" aria-labelledby="fallen">
  <h2 id="fallen">КОРОЛЕВСТВО ПАЛО</h2>
@@ -58,7 +73,8 @@
 <script src="audio.js?v=16"></script>
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=151"></script>
-<script src="destruction.js?v=13"></script>
+<script src="castle.js?v=17"></script>
+<script src="destruction.js?v=17"></script>
 <script src="characters.js?v=151"></script>
 <script src="crowd.js?v=15"></script>
 <script src="effects.js?v=14"></script>
@@ -71,7 +87,7 @@ window.addEventListener("error",e=>{$("diag").style.display="block";$("diag").te
 // Only the same-origin lab frame may seed a synthetic formation.
 const lab=location.search==="?lab=151"&&window.frameElement?.id==="labWorld"?parent.KingdomLab:null;
 let shadows=true;
-const MW=8800,MH=5000,KX=6680,KY=2500,TAU=Math.PI*2,fortScale=1.2,gateScale=1.4,R=356.25*fortScale,ROAD_END=KX-285*Math.cos(Math.PI/8),ENTRY=KX-R*Math.cos(Math.PI/8),SPAWN=790;
+const MW=8800,MH=5000,KX=6680,KY=2500,TAU=Math.PI*2,R=427.5,ROAD_END=KX-285*Math.cos(Math.PI/8),ENTRY=KX-R*Math.cos(Math.PI/8),SPAWN=790;
 let W=390,H=780,D=1,z=.7,cx=1230,cy=740,clock=0,prev=0,paused=false,mode=null,hover=null,day=1,active=false,spawned=0,spawnTimer=0,ended=false,resources,buildings,people,foes,arrows,gateHP,hallHP,played,built,earn,guards,remaining,cleared;
 function rand(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;};}const r=rand(7341);
 function roadY(x){let t=Math.max(0,Math.min(1,(ROAD_END-x)/(ROAD_END-SPAWN)));return KY+Math.sin(t*TAU*1.65)*276*Math.sin(Math.PI*t)+Math.sin(t*Math.PI)*110;}
@@ -390,7 +406,51 @@ const levels=[
  {cost:130,range:270,damage:4,cd:.32,name:"Каменная"},
  {cost:175,range:300,damage:6,cd:.28,name:"Крепостная"}
 ];
-const gateMax=2500,hallMax=5000;
+let rank,stage,gateMax,hallMax,wallHP,wallMax,lastWall,wear;
+let fortScale,gateScale,gateX,gateLine,portalExit,destruction;
+function setCastle(level){
+ rank=level;
+ stage=Castle.stages[level-1];
+ fortScale=.96+.04*(rank-1);
+ gateScale=1.26+.08*(rank-1);
+ gateX=KX-354*fortScale;
+ gateLine=Math.round((gateX-38)/stepSize)*stepSize;
+ portalExit=Math.ceil((gateX+65*fortScale)/stepSize)*stepSize;
+ // Only the added masonry supplies new HP. Keep all accumulated damage.
+ wallHP=stage.wall-(rank===1?0:wallMax-wallHP);
+ gateHP=stage.gate-(rank===1?0:gateMax-gateHP);
+ hallHP=stage.hall-(rank===1?0:hallMax-hallHP);
+ wallMax=stage.wall;gateMax=stage.gate;hallMax=stage.hall;
+ wear=Math.floor(4*(1-wallHP/wallMax));
+ lastWall=lastGate=lastHall=null;
+ guards=Castle.garrison(stage,KX,KY,fortScale);
+ castleLayers.clear();
+ destruction=createDestruction(gateX,KX,KY,cachedArt(greatHall),cachedArt(gatePanels),standard,fortScale,gateScale,.9+.03*(rank-1));
+ destruction.restore(gateHP/gateMax,hallHP/hallMax);
+}
+const roman=["I","II","III","IV","V"];
+$("stronghold").onclick=()=>{
+ const next=Castle.stages[rank];
+ if(!next||ended||active||Menu.active)return;
+ $("plan").textContent=next.name;
+ $("comparison").innerHTML="Уровень <span>"+roman[rank-1]+"</span><b>"+roman[rank]+"</b>"+
+  [["Стены","wall"],["Ворота","gate"],["Ратуша","hall"],["Лучники","count"],["Урон стрелы","damage"],["Дальность","range"],["Перезарядка, с","cd"]]
+   .map(([label,key])=>"<span>"+label+"</span><span>"+stage[key]+"</span><b>"+next[key]+"</b>").join("");
+ $("funds").textContent="Указан максимум здоровья. Накопленный урон сохранится. В казне "+resources.gold+" золота.";
+ $("fortify").textContent="Улучшить · "+next.cost;
+ $("fortify").disabled=resources.gold<next.cost;
+ $("council").showModal();
+};
+$("dismiss").onclick=()=>$("council").close();
+$("fortify").onclick=()=>{
+ const next=Castle.stages[rank];
+ if(!$("council").open||!next||active||ended||resources.gold<next.cost)return;
+ $("council").close();
+ resources.gold-=next.cost;
+ setCastle(rank+1);routes();
+ message(stage.name+" · Лучников "+guards.length);
+ sync();
+};
 function meter(id,label,value,max){
  const node=$(id),ratio=value/max;
  node.textContent=label+" "+Math.ceil(value);
@@ -402,6 +462,7 @@ let lastGate,lastHall;
 function sync(){
  const l=selected?.level,work=selected?.work;
  const left=work?Math.ceil((work.total-work.tick)/6):0;
+ if(lastWall!==Math.ceil(wallHP)){lastWall=Math.ceil(wallHP);meter("wallHP","Стены",wallHP,wallMax);}
  if(lastGate!==Math.ceil(gateHP)){lastGate=Math.ceil(gateHP);meter("gateHP","Ворота",gateHP,gateMax);}
  if(lastHall!==Math.ceil(hallHP)){lastHall=Math.ceil(hallHP);meter("hallHP","Ратуша",hallHP,hallMax);}
  const total=remaining+foes.length;
@@ -409,6 +470,10 @@ function sync(){
     ui.ended===ended&&ui.paused===paused&&ui.mode===mode&&ui.total===total&&ui.posts===posts.length)return;
  ui.left=left;ui.to=work?.to;ui.level=l;ui.gold=resources.gold;ui.day=day;ui.active=active;
  ui.ended=ended;ui.paused=paused;ui.mode=mode;ui.total=total;ui.posts=posts.length;
+ const next=Castle.stages[rank];
+ $("stronghold").textContent=(next?"Крепость ":"Цитадель ")+roman[rank-1]+(next&&!active?" ↑ "+next.cost:"");
+ $("stronghold").disabled=active||ended||!next;
+ $("stronghold").title=stage.name+" · Лучников "+stage.count+" · Улучшение между волнами";
  $("gold").textContent="Золото "+resources.gold;
 
  $("count").textContent="Башни "+(posts.length-guards.length);
@@ -485,7 +550,7 @@ $("upgrade").onclick=()=>{
 };
 const construction=createConstruction(paintTower,visible);
 const impacts=createImpacts();
-function newGame(){construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;destruction.reset();collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};gateHP=gateMax;hallHP=hallMax;played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=rand(510);guards=watch.map(([x,y])=>({x,y,cd:0,phase:0,kind:"archer"}));buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450},{type:"tower",level:1,x:KX-440,y:KY-145},{type:"tower",level:1,x:KX-440,y:KY+145}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
+function newGame(){construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(1);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=rand(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
 function defeat(){
  ended=true;active=false;mode=hover=selected=null;
  Sound.stop();pts.clear();gesture=null;
@@ -509,11 +574,6 @@ function visible(x,y,m=90){return Math.abs(x-cx)<W/z/2+m&&Math.abs(y-cy)<H/z/2+m
 function box(x,y,w,h,fill,edge="#404839"){c.fillStyle=fill;c.fillRect(x,y,w,h);c.strokeStyle=edge;c.lineWidth=1.5;c.strokeRect(x,y,w,h);}
 function wall(x,y,w,h){box(x+6,y+7,w,h,"#505840","#505840");box(x,y,w,h,"#a2a294","#525951");box(x+2,y+2,w-4,Math.max(3,h*.24),"#c1c0ae","#a6a693");if(w>h){for(let i=5;i<w-3;i+=13){box(x+i,y-3,7,5,"#b9b8a8","#707568");}}else for(let i=6;i<h-3;i+=13)box(x-3,y+i,5,7,"#b9b8a8","#707568");}
 function bastion(x,y){box(x+5,y+7,27,27,"#4f5841");box(x,y,27,27,"#a6a699");box(x+5,y+5,17,17,"#747b70");for(const a of [[0,0],[20,0],[0,20],[20,20]])box(x+a[0],y+a[1],7,7,"#c0bead");}
-const vertices=Array.from({length:8},(_,i)=>[KX+Math.cos(Math.PI/8+i*TAU/8)*R,KY+Math.sin(Math.PI/8+i*TAU/8)*R]);
-const watch=vertices.flatMap(([x,y],i)=>{
- const [u,v]=vertices[(i+1)%8];
- return [[x,y],[(x+u)/2,(y+v)/2+(i===3?84:0)]];
-});
 function steer(p,angle,speed,dt){
  const diff=angle-(p.dir||0);
  p.dir=(p.dir||0)+Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*9);
@@ -522,7 +582,7 @@ function steer(p,angle,speed,dt){
  p.x+=Math.cos(p.dir)*p.speed*dt;p.y+=Math.sin(p.dir)*p.speed*dt;
 }
 function human(p,bow,near,phase){
- const cloth=bow?"#365d81":["#527694","#984f39","#b98b50","#657477"][Math.floor(phase)%4];
+ const cloth=bow?(p.garrison?.cloth||"#365d81"):["#527694","#984f39","#b98b50","#657477"][Math.floor(phase)%4];
  const skin="#e9b888",edge="#362e26",pull=p.pull||0;
  const pace=Math.min(1,(p.speed||0)/35),stride=Math.sin(p.step||0)*pace;
  const breath=Math.sin(clock*2.7+phase)*.16;
@@ -570,13 +630,13 @@ function human(p,bow,near,phase){
  }
  c.translate(bow?-.15:1.55,bow?-1.35:0);
  ellipse(c,0,0,3.18,3,edge);ellipse(c,.45,0,2.62,2.5,skin);
- ellipse(c,-.7,0,2.48,2.7,bow?"#8495a0":phase%2<1?"#704326":"#ac7840");
+ ellipse(c,-.7,0,2.48,2.7,bow?(p.garrison?.helm||"#8495a0"):phase%2<1?"#704326":"#ac7840");
  if(near){
   c.globalAlpha*=near;
   for(const d of [-1,1])ellipse(c,2.3,d*1.05,.41,.35,"#201e14");
   ellipse(c,3.3,0,.62,.56,skin);
   path(c,[[-2,-1.3],[-.7,-2],[.5,-1.85]],bow?"#e0ded1":"#dba673",.7);
-  if(bow){
+  if(bow&&(!p.garrison||rank>1)){
    path(c,[[1,-2.55],[1.5,0],[1,2.55]],"#404f5e",.85);
    path(c,[[-2.8,0],[1.25,0]],"#bbc3bc",.55);
   }
@@ -644,8 +704,8 @@ function tower(b){
  c.globalAlpha=alpha;
  if(lab)humanTime+=performance.now()-archerStart;
 }
-// Castle artwork uses local coordinates. The road, guard posts and collision
-// geometry keep their original world coordinates.
+// The fixed road meets a scaled apron. Guard posts and the gate tunnel
+// follow the same octagon as the cached masonry.
 // Exposed wall faces. Alternate bond on each course, with joints following
 // the slope of each face and a narrow strip of light along the upper arris.
 function stoneFace(a,b,height,light,seed){
@@ -672,7 +732,7 @@ function innerDefences(){
  for(let i=0;i<3;i++){
   const a=rim[i],b=rim[i+1];
   if(shadows)poly(c,[a,b,[b[0]+15,b[1]+35],[a[0]+15,a[1]+35]],"#392c2050");
-  stoneFace(a,b,18,i!==2,198+i);
+  stoneFace(a,b,10+rank*2,i!==2,198+i);
   path(c,[a,b],"#d4cbb9",2.5);
  }
  // Covered stores occupy the strip between the patrol path and curtain wall.
@@ -702,7 +762,7 @@ function innerDefences(){
 }
 function wallFootings(){
  const points=[[-354,129],[-145,332],[145,332],[354,129]];
- for(let i=0;i<3;i++)stoneFace(points[i],points[i+1],15,i===0,320+i);
+ for(let i=0;i<3;i++)stoneFace(points[i],points[i+1],9+rank*3,i===0,320+i);
  for(const side of [-1,1]){
   for(let i=-85;i<100;i+=36){
    box(side*354-4,i,8,17,"#757365","#393b34");
@@ -724,17 +784,17 @@ function guardBase(x,y){
  }
 }
 function curtainWall(){
- const outline=[[354,129],[145,332],[-145,332],[-354,129],
-                [-354,-129],[-145,-332],[145,-332],[354,-129]];
+ const outline=Castle.corners;
  const inset=n=>outline.map(([x,y])=>[x-Math.sign(x)*n*(Math.abs(x)>200?1:.41),
                                       y-Math.sign(y)*n*(Math.abs(y)>200?1:.41)]);
  const layer=(n,fill)=>poly(c,inset(n),fill);
  const rng=rand(904);
  if(shadows)poly(c,outline.map(([x,y])=>[x+9,y+13]),"#25281e69");
+ const pitch=6+rank;
  layer(0,"#393e39");layer(3,"#62675d");layer(7,"#777c70");
- layer(12,"#4f544f");layer(15,"#706f63");layer(47,"#686e64");
- layer(50,"#d4cbb2");layer(55,"#52564e");layer(58,"#716d5f");
- layer(65,"#40362855");
+ layer(12,"#4f544f");layer(15,"#706f63");layer(15+pitch*3,stage.stone);
+ layer(18+pitch*3,stage.cap);layer(23+pitch*3,"#514f45");
+ layer(26+pitch*3,"#78694f");layer(28+pitch*3,"#8d7b5d");
  // A wide paved walk, edged with battlements and a lower inner curb.
  for(let i=0;i<8;i++){
   const [x,y]=outline[i],[u,v]=outline[(i+1)%8];
@@ -742,20 +802,36 @@ function curtainWall(){
   c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x));
   for(let row=0;row<3;row++){
    for(let j=11+row*4+(row%2)*9;j<len-28-row*4;j+=18){
-    c.fillStyle=["#aba797","#bfb9aa","#a5a08e","#b2ac9a"][Math.floor(rng()*4)];
-    c.fillRect(j,16+row*10,17,9);
-    c.fillStyle="#e1dec740";c.fillRect(j,16+row*10,17,1);
+    c.fillStyle=rng()<.36?stage.cap:stage.stone;
+    c.fillRect(j,16+row*pitch,17,pitch-1);
+    c.fillStyle="#e1dec740";c.fillRect(j,16+row*pitch,17,1);
    }
   }
   for(let j=28;j<len-26;j+=17){
-   if(i===3&&Math.abs(j-len/2)<34)continue;
+   if(i===3&&Math.abs(j-len/2)<36)continue;
+   if(rank>=3){
+    box(j-8,11,16,4,rank===3?"#8e5c43":"#82664e","#473c34");
+    if(rank>=4&&j%3===0)box(j-3,10,5,9,"#48504c","#2e302a");
+   }
+   if(rng()<Math.max(0,3-rank)*.085+wear*.045){
+    poly(c,[[j-6,11],[j-4,5],[j,9],[j+5,4],[j+6,11]],stage.stone,"#353a32");
+    for(let n=0;n<6;n++)ellipse(c,j-7+rng()*15,14+rng()*13,1.7,"#45473d");
+    continue;
+   }
    c.fillStyle="#383934ab";c.fillRect(j-4,9,13,12);
    box(j-6,5,12,11,"#77766b","#54534a");
-   box(j-6,1,12,10,rng()<.5?"#c3c0ae":"#d1cab7","#54534a");
-   c.fillStyle="#ece4cc";c.fillRect(j-5,3,10,2);
+   box(j-6,1,12,10,rng()<.5?stage.cap:stage.stone,"#54534a");
+   c.fillStyle=rank<3?"#bab6a16b":"#ece4cc";c.fillRect(j-5,3,10,2);
   }
   for(let j=33;j<len-28;j+=21){
-   c.fillStyle="#77786d";c.fillRect(j,49,1.3,6);
+   c.fillStyle="#77786d";c.fillRect(j,17+pitch*3,1.3,6);
+  }
+  for(let n=0;n<Math.max(0,3-rank)*2+wear*2;n++){
+   const j=43+rng()*(len-86);
+   if(i===3&&Math.abs(j-len/2)<50)continue;
+   path(c,[[j,5],[j+4,15],[j-3,19],[j+2,25],[j-5,34]],"#33352e",1.9);
+   path(c,[[j-3,19],[j-8,18],[j-14,22]],"#3f4139",1);
+   if(rank<3)for(let k=0;k<11;k++)ellipse(c,j+rng()*16,26+rng()*9,3,1.7,"#454d3090");
   }
   c.restore();
  }
@@ -806,15 +882,15 @@ function innerCourt(){
  c.restore();
 }
 function westGate(){
- c.save();c.translate(ENTRY-KX,0);c.scale(fortScale,gateScale);
- box(-26,-27,91,54,"#938166","#524b3b");
- for(let i=-21;i<=21;i+=7)path(c,[[-26,i],[65,i]],"#76694f",1);
+ c.save();c.translate(gateX-KX,0);c.scale(fortScale,gateScale);
+ box(-49,-27,114,54,"#938166","#524b3b");
+ for(let i=-21;i<=21;i+=7)path(c,[[-49,i],[65,i]],"#76694f",1);
  for(const s of [-1,1]){
   box(-29,s*34-11,71,22,"#595b51","#414337");
   for(let row=0;row<2;row++)for(let i=0;i<5;i++)
-   box(-27+i*13,s*34-10+row*10,12,9,row?"#948e7d":"#bbb6a4","#77756a");
-  box(-26,s*30-6,65,12,"#beb8a4","#51564f");
-  for(let i=-22;i<35;i+=13)box(i,s*30-5,10,10,"#ddd5bf","#827f70");
+   box(-27+i*13,s*34-10+row*10,12,9,row?stage.stone:stage.cap,"#77756a");
+  box(-26,s*30-6,65,12,stage.stone,"#51564f");
+  for(let i=-22;i<35;i+=13)box(i,s*30-5,10,10,stage.cap,"#827f70");
  }
  c.restore();
 }
@@ -848,7 +924,7 @@ function greatHall(){
  if(shadows)box(-123,-66,270,169,"#483e3059","#54473755");
  stoneFace([-132,79],[132,79],20,true,171);
  box(-132,-79,264,168,"#69685d");
- box(-132,-84,264,163,"#b5b09d","#54554f");
+ box(-132,-84,264,163,stage.stone,"#54554f");
  box(-123,-75,246,145,"#77796c");
  for(const s of [-1,1]){
   for(let i=-88;i<=88;i+=22){
@@ -858,7 +934,7 @@ function greatHall(){
   for(let j=-38;j<=38;j+=19)box(112*s-5,j-4,10,8,"#3d4441","#c4bca7");
  }
  hallRoof(0,-4,210,106);
- for(const x of [-76,-39,39,76]){
+ for(const x of rank<3?[-39,39]:[-76,-39,39,76]){
   poly(c,[[x-8,43],[x-8,32],[x,25],[x+8,32],[x+8,43]],"#a19e8e","#343930");
   box(x-3,33,6,9,"#232b29");
   path(c,[[x-10,32],[x,24],[x+10,32]],"#373f41",3);
@@ -871,8 +947,9 @@ function greatHall(){
  }
  for(const x of [-115,115])for(const y of [-67,65]){
   box(x-21,y-20,42,42,"#77776c");
-  box(x-21,y-23,42,42,"#c7c3b0");
-  hallRoof(x,y-2,30,30);
+  box(x-21,y-23,42,42,stage.stone);
+  if(rank>=2)hallRoof(x,y-2,24+rank*2,24+rank*2);
+  else box(x-12,y-12,24,24,"#595b51");
   for(const a of [-1,1])for(const b of [-1,1])
    box(x+a*17-4,y+b*17-6,8,8,"#d5ceba","#777469");
  }
@@ -885,21 +962,47 @@ function greatHall(){
  for(let j=-12;j<=12;j+=6)box(j-2,64,5,22,"#895938","#503829");
  for(const x of [-25,25])box(x-5,58,10,29,"#ddd4bd","#736d61");
  hallRoof(0,51,74,26);
- for(const x of [-57,57]){
+ if(rank>=3)for(const x of [-57,57]){
   poly(c,[[x-9,56],[x+9,56],[x+9,89],[x,98],[x-9,89]],"#772e27","#5a3024");
   path(c,[[x-6,61],[x+6,61]],"#d3af64",2);
   poly(c,[[x,67],[x+4,74],[x,81],[x-4,74]],"#f3cd73");
  }
+ if(rank<=2){
+  box(-132,-84,264,165,rank===1?"#141e1f92":"#24262255");
+  const rng=rand(821);
+  for(let j=0;j<(3-rank)*9;j++){
+   const x=rng()*184-92,y=rng()*74-42;
+   path(c,[[x,y],[x+5,y+5],[x+11,y+2],[x+15,y+9]],"#161d1bd1",2);
+   box(x,y,6,4,"#615f4880");
+  }
+ }else if(rank>=4){
+  for(const s of [-1,1]){
+   path(c,[[s*46,-4],[s*105,47]],"#bd9e64",2);
+   path(c,[[s*46,-4],[s*105,-55]],"#bd9e64",2);
+   if(rank===5)for(const y of [-67,65]){
+    ellipse(c,s*115,y,14,14,"#2b3639");
+    ellipse(c,s*115,y,11,11,"#7e3828");
+    poly(c,[[s*115,y-9],[s*120,y],[s*115,y+9],[s*110,y]],"#e1ba68");
+   }
+  }
+  path(c,[[-46,-4],[46,-4]],"#d6b471",3);
+ }
 }
 function gatePanels(){
- for(const post of [12,22])path(c,[[post,-25],[post,25]],"#40382b",3);
- for(let i=-20;i<=20;i+=5)path(c,[[10,i],[24,i]],"#38352b",1.5);
+ if(rank>=3)for(const post of [12,22])path(c,[[post,-25],[post,25]],"#40382b",3);
+ if(rank>=3)for(let i=-20;i<=20;i+=5)path(c,[[10,i],[24,i]],"#38352b",1.5);
  box(-13,-26,24,52,"#372d24");
- for(let i=-24;i<24;i+=6)box(-10,i,17,5.5,"#916038","#503820");
- for(const y of [-19,-6,6,19]){
-  box(-12,y-2,21,4,"#45433a");
-  for(const x of [-8,4])ellipse(c,x,y,1.3,1.3,"#bd995a");
+ for(let i=-24;i<24;i+=6)box(-10,i,17,5.5,stage.wood,"#503820");
+ if(rank===1){
+  for(const s of [-1,1])path(c,[[-9,s*19],[6,s*4]],"#422f20",3);
+  path(c,[[-9,-10],[-5,-8],[-1,-10],[2,-9]],"#271f19",1);
  }
+ for(const y of rank<3?[-17,17]:[-19,-6,6,19]){
+  box(-12,y-2,21,4,rank===1?"#523923":"#363b39");
+  if(rank>1)for(const x of [-8,4])ellipse(c,x,y,1.3,1.3,rank===5?"#e1ba68":"#a8a798");
+ }
+ if(rank>=4)for(const x of [-12,7])box(x,-25,3,50,"#454843","#222926");
+ if(rank===5)poly(c,[[-8,0],[-2,-6],[5,0],[-2,6]],"#ae873f","#e7c37a");
 }
 function standard(torn,fall){
  c.save();c.translate(0,fall*39);c.rotate(1.48*fall*fall);
@@ -915,10 +1018,10 @@ function standard(torn,fall){
  };
  const edge=[];
  for(let x=2;x<=92;x+=5)edge.push(point(x,0));
- if(torn)edge.push(point(50,9),point(75,14),point(44,23),point(61,27),point(31,35),point(76,38),point(54,44));
+ if(torn||rank===1)edge.push(point(50,9),point(75,14),point(44,23),point(61,27),point(31,35),point(76,38),point(54,44));
  else edge.push(point(73,24));
  for(let x=92;x>=2;x-=5)edge.push(point(x,48));
- poly(c,edge,"#922f25","#612722");
+ poly(c,edge,rank===1?"#603e30":"#922f25","#612722");
  c.clip();
  for(let x=2;x<92;x+=3){
   const light=Math.sin(clock*2.7-x*.06);
@@ -936,13 +1039,32 @@ function keep(){
  curtainWall();wallFootings();innerCourt();innerDefences();wallSteps();
  c.restore();westGate();
  c.restore();
- for(const guard of guards){const {x:a,y:b}=guard;guardBase(a,b);ellipse(c,a,b,21,21,"#656b62");ellipse(c,a,b-3,19,19,"#b6b5a4");ellipse(c,a,b-3,12,12,"#777f73");for(let i=0;i<8;i++){let ang=i*TAU/8;box(a+Math.cos(ang)*16-3,b-3+Math.sin(ang)*16-3,6,6,"#d1cdb9","#777f73");}}
+ for(const [x,y] of Castle.corners){
+  c.save();c.translate(KX+x*fortScale,KY+y*fortScale);
+  c.scale(.83+rank*.092,.83+rank*.092);
+  guardBase(0,0);
+  ellipse(c,0,0,21,21,"#454940");
+  ellipse(c,0,-3,19,19,stage.stone);
+  ellipse(c,0,-3,12,12,rank<3?"#4a4b41":"#73776d");
+  if(rank>=3)for(const a of [-12,0,12])box(a,15-Math.abs(a)*.25,2,6,"#282b27");
+  for(let i=0;i<8;i++){
+   c.save();c.translate(0,-3);c.rotate(i*TAU/8);
+   if(rank>1||i!==2)box(-4,-20,8,7,stage.cap,"#4c5049");
+   if(rank>=4)box(-3,-19,6,1.8,rank===5?"#c89b4c":"#f2ead1");
+   c.restore();
+  }
+  if(rank===5){
+   poly(c,[[-6,13],[6,13],[6,23],[0,28],[-6,23]],"#812f23","#39291f");
+   path(c,[[0,15],[0,23]],"#dbbb6a",2);
+  }
+  c.restore();
+ }
 }
 
 function building(b,ghost=false){let {x,y,type}=b;if(type==="farm"){box(x-36,y-25,72,50,"#85774d","#6c6244");for(let j=0;j<5;j++){path(c,[[x-31,y-18+j*9],[x+31,y-18+j*9]],"#a39a58",3);for(let i=-27;i<=27;i+=9)ellipse(c,x+i,y-18+j*9,2,3,"#c1b86d");}return;}if(type==="tower"){tower(b);return;}if(shadows)ellipse(c,x+6,y+8,28,21,"#556442");box(x-19,y-14,38,31,"#b79b70");box(x-5,y+8,10,9,"#574d3a");c.beginPath();c.moveTo(x-25,y-13);c.lineTo(x,y-26);c.lineTo(x+25,y-13);c.lineTo(x+25,y+8);c.lineTo(x,y+21);c.lineTo(x-25,y+8);c.closePath();c.fillStyle="#8d6249";c.fill();c.strokeStyle="#594b39";c.stroke();path(c,[[x,y-26],[x,y+21]],"#ae8260",2);for(let i=0;i<4;i++){path(c,[[x-21+i*5,y-12-i*2.7],[x-21+i*5,y+9+i*2.7]],"#76543f",.7);}}
 // One shared distance field. Rebuild only when the settlement layout changes.
-const stepSize=20,gateLine=Math.floor((ENTRY-38)/stepSize)*stepSize,hallLine=KX-160,cols=hallLine/stepSize+1,rows=MH/stepSize;
-const portalExit=Math.ceil((ENTRY+65*fortScale)/stepSize)*stepSize;
+const stepSize=20,hallLine=KX-160,cols=hallLine/stepSize+1,rows=MH/stepSize;
+
 const fixed=new Uint8Array(cols*rows),dist=new Int32Array(fixed.length);
 const queue=new Int32Array(fixed.length),offsets=[1,-cols,cols,-1];
 const cell=(x,y)=>Math.round(y/stepSize)*cols+Math.round(x/stepSize);
@@ -1133,7 +1255,12 @@ function planMove(f,dt){
   f.dir=0;
   const damage=(f.kind==="orc"?42:24)*dt;
   if(gateHP>0){
-   gateHP=Math.max(0,gateHP-damage);
+   // Wall buttresses carry a third of the siege load until exhausted.
+   const absorbed=Math.min(wallHP,damage/3);
+   wallHP-=absorbed;
+   const cracks=Math.floor(4*(1-wallHP/wallMax));
+   if(cracks!==wear){wear=cracks;castleLayers.clear();}
+   gateHP=Math.max(0,gateHP-(damage-absorbed));
    if(!gateHP){
     routes();
     message("Ворота пали. Защитите ратушу!");
@@ -1200,7 +1327,7 @@ function advance(dt){
 function shoot(dt){
  for(const b of posts){
   if(b.work)continue;
-  const stats=levels[(b.level||1)-1];
+  const stats=b.garrison||levels[(b.level||1)-1];
   b.cd=Math.max(0,b.cd-dt);
   if(b.target){
    const f=b.target;
@@ -1334,7 +1461,6 @@ function cachedArt(paint){
   try{c=q;paint();}finally{c=front;}
  };
 }
-const destruction=createDestruction(ENTRY,KX,KY,cachedArt(greatHall),cachedArt(gatePanels),standard,fortScale,gateScale);
 let collapsing=false;
 function collapse(){
  ended=true;active=false;collapsing=true;mode=hover=selected=null;

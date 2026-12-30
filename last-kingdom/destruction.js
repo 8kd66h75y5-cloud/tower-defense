@@ -1,7 +1,7 @@
 "use strict";
 // Static masonry and debris are painted once per stage and resolution.
 // Animation time is in real seconds, independent of the wave speed.
-function createDestruction(gateX,hallX,y,paintHall,paintGate,flag,depth,width){
+function createDestruction(gateX,hallX,y,paintHall,paintGate,flag,depth,width,hallScale=1){
  const cache=new Map(),endTime=2.15;
  const gate={x:gateX,y,stone:false},hall={x:hallX,y,stone:true};
  const clamp=t=>Math.max(0,Math.min(1,t));
@@ -17,8 +17,12 @@ function createDestruction(gateX,hallX,y,paintHall,paintGate,flag,depth,width){
  function random(seed){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  }
+ const stageFor=ratio=>ratio<=0?4:ratio<=.25?3:ratio<=.5?2:ratio<=.75?1:0;
+ function restore(g,h){
+  reset();gate.stage=stageFor(g);hall.stage=stageFor(h);
+ }
  function change(b,ratio){
-  const stage=ratio<=0?4:ratio<=.25?3:ratio<=.5?2:ratio<=.75?1:0;
+  const stage=stageFor(ratio);
   if(stage===b.stage)return;
   b.stage=stage;b.time=0;
   const r=random(848*stage),stone=b.stone,fall=stage===4;
@@ -187,7 +191,7 @@ function createDestruction(gateX,hallX,y,paintHall,paintGate,flag,depth,width){
    }
   }
   particles(q,gate,z);q.restore();
-  q.translate(hallX-gateX,0);
+  q.translate(hallX-gateX,0);q.scale(hallScale,hallScale);
   const t=hall.time,fall=hall.stage===4;
   q.drawImage(layer(true,hall.stage,detail),-178,-128,356,256);
   if(fall&&t<1.38){
@@ -205,5 +209,5 @@ function createDestruction(gateX,hallX,y,paintHall,paintGate,flag,depth,width){
   flag(hall.stage>=3,tilt);
   particles(q,hall,z);q.restore();
  }
- return {reset,draw,advance,damage:(g,h)=>{change(gate,g);change(hall,h);}};
+ return {reset,restore,draw,advance,damage:(g,h)=>{change(gate,g);change(hall,h);}};
 }
