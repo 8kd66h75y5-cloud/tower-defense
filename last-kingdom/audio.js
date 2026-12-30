@@ -62,7 +62,7 @@ const Sound=(()=>{
  }
  // Five soft, non-metallic takes per event. Keep the existing spatial
  // buses and channel limits. Each buffer is created only once per session.
- const takesByEvent={release:[],flight:[],hit:[],crack:[],splinter:[],masonry:[],collapse:[]};
+ const takesByEvent={hammer:[],layStone:[],timber:[],release:[],flight:[],hit:[],crack:[],splinter:[],masonry:[],collapse:[]};
  // Short woody fractures and overlapping, progressively smaller stone falls.
  function fractures(){
   for(const name of ["crack","splinter","masonry","collapse"]){
@@ -86,6 +86,27 @@ const Sound=(()=>{
    for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]));
    for(let i=0;i<data.length;i++)data[i]*=(final?.69:.37)/peak*Math.min(1,(data.length-i)/950);
    takesByEvent[name].push(b);
+  }
+ }
+ // Short, damped impacts. Precompute three takes per material.
+ function workSounds(){
+  for(let i=0;i<3;i++){
+   const k=1+i*.086;
+   takesByEvent.hammer.push(sample(.15,(t,n,low)=>{
+    const u=t*k;
+    return (.54*Math.sin(1650*u)+.31*Math.sin(2910*u)+low*1.6)*Math.exp(-41*u)
+     +n*.34*Math.exp(-137*u);
+   }));
+   takesByEvent.timber.push(sample(.24,(t,n,low)=>{
+    const u=t*k;
+    return (.48*Math.sin(830*u)+.22*Math.sin(2150*u)+low*1.7)*Math.exp(-23*u)
+     +.24*n*Math.exp(-90*Math.abs(u-.057));
+   }));
+   takesByEvent.layStone.push(sample(.29,(t,n,low)=>{
+    const u=t*k;
+    return (low*2.7+.51*Math.sin(620*u))*Math.exp(-24*u)
+     +(.23*n+.4*low)*Math.exp(-26*Math.abs(u-.062));
+   }));
   }
  }
  function bowSounds(){
@@ -143,7 +164,7 @@ const Sound=(()=>{
    });
    // Independent turbulence bands with a slowly varying envelope.
    let lo=0,mid=0;
-   bowSounds();fractures();
+   bowSounds();fractures();workSounds();
    buffers.wind=sample(6,(t,n)=>{
     lo+=.016*(n-lo);mid+=.089*(n-mid);
     return (.8+.13*Math.cos(3.14*t)+.07*Math.sin(5.24*t))*(mid-.8*lo);
@@ -163,6 +184,12 @@ const Sound=(()=>{
   if(!ctx||!cfg.sound||document.hidden)return;
   const horn=name==="horn",now=ctx.currentTime;
   if(!bank){if(horn)pendingHorn=true;return;}
+  const work=name==="hammer"||name==="timber"||name==="layStone";
+  if(work){
+   if(now-(last.work??-1)<.16)return;
+   let playing=0;
+   for(const v of voices)if(v.work&&++playing>=2)return;
+  }
   const creature=name==="goblin"||name==="orc"||name.endsWith("Talk");
   if(creature){
    let count=0;
@@ -184,11 +211,12 @@ const Sound=(()=>{
   const src=ctx.createBufferSource(),bus=spatial(nature?wildlife:weather?ambient:effects);
   src.buffer=takes?takes[index]:clips?bank:buffers["cricket"+index];
   src.playbackRate.value=duration?len/duration:horn?1:random(.91,1.08);
-  const base=gain*(horn?1:random(.74,1));
+  const base=(work ? .20 : gain)*(horn?1:random(.74,1));
   bus.gain.gain.value=base*strength;
   if(bus.p&&at)bus.p.pan.value=pan(at.x);
   src.connect(bus.gain);
-  const voice={src,bus,base,at,name,creature};
+  const voice={src,bus,base,at,name,creature,work};
+  if(work)last.work=now;
   voices.add(voice);last[name]=now;
   src.onended=()=>{voices.delete(voice);src.disconnect();bus.gain.disconnect();bus.p?.disconnect();};
   if(clips)src.start(0,offset+padding,len);else src.start();
