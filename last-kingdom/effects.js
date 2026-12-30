@@ -21,7 +21,7 @@ function createImpacts(){
   }
   if(!killed)return;
   const body=start(bodies,f,t,5+Math.random()*3);
-  body.dir=f.dir;body.kind=f.kind;body.turn=Math.sin(f.phase)>0?1:-1;
+  body.dir=f.facing??f.dir;body.kind=f.kind;body.turn=Math.sin(f.phase)>0?1:-1;
   body.dx=5*Math.cos(angle);body.dy=5*Math.sin(angle);
   const mark=start(marks,f,t,15+Math.random()*10);
   mark.angle=angle;mark.size=f.kind==="orc"?12:8;
@@ -47,7 +47,7 @@ function createImpacts(){
    c.save();c.globalAlpha=.84*Math.min(1,(p.end-t)/3);
    c.translate(p.x+p.dx*fall,p.y+p.dy*fall+3*fall);
    c.rotate(p.dir+p.turn*1.38*fall);c.scale(1+.11*fall,1-.48*fall);
-   c.drawImage(sprite(p),0,0,96,96,-24,-24,48,48);c.restore();
+   sprite(c,p,z,fall);c.restore();
   }
   c.restore();
  }

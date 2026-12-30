@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.13</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.14</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}#top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;right:10px;pointer-events:none;display:flex;flex-direction:column;gap:6px}#title{letter-spacing:2px;font:700 16px Georgia,serif;text-shadow:0 2px 3px #162015}#title small{font:10px system-ui;letter-spacing:1px;color:#dac69a}#stats{display:flex;gap:5px;flex-wrap:wrap}#stats span,#message{background:#222a22e8;border:1px solid #697055;border-radius:7px;padding:6px 9px;white-space:nowrap}#message{font-size:12px;white-space:normal;align-self:flex-start;max-width:95%}#bottom{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 9px);display:flex;flex-direction:column;gap:6px;pointer-events:none}#bottom>div{display:flex;flex-wrap:wrap;gap:5px}#bottom button{pointer-events:auto;font-size:12px}#build{background:#20281edb;padding:6px;border-radius:10px;align-self:flex-start}#wave{background:#9e7440;border-color:#cdb07b;color:#fff4db}#map{margin-left:auto}#diag{position:absolute;top:45%;left:10%;width:80%;background:#29332b;padding:18px;border:1px solid #969b7f;border-radius:12px;text-align:center}#legend{color:#d5c9ab;font-size:11px;text-shadow:0 1px 3px #151b12;align-self:flex-start;background:#1f281ed4;padding:5px 8px;border-radius:5px}
 #game{height:100dvh}#top,#bottom{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
@@ -25,7 +25,7 @@
 @media(max-width:370px){#stats{max-width:290px}}
 </style><link rel="stylesheet" href="menu.css?v=8"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
-<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.13</small></div><div id="stats"><span id="gold">Золото 160</span><span class="meter" id="gateHP">Ворота 2500</span><span class="meter" id="hallHP">Ратуша 5000</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
+<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.14</small></div><div id="stats"><span id="gold">Золото 160</span><span class="meter" id="gateHP">Ворота 2500</span><span class="meter" id="hallHP">Ратуша 5000</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
 <div id="bottom"><div id="build"><button id="tower"><svg width="20" height="22" viewBox="0 0 24 24"><path stroke="#dfae72" stroke-width="2" fill="none" d="M5 23L8 9H16L19 23M6 22L17 11M18 22L7 11M3 9H21V5H3ZM7 5V1M17 5V1"/></svg>Башня · 45</button><button id="upgrade" hidden></button><button id="cancel" hidden>×</button></div><span id="inspect" hidden></span><div><button id="wave">Начать волну</button><button id="speed" aria-label="Скорость волны">×2</button><button id="pause">Пауза</button><button id="reset">Заново</button><button id="minus">−</button><button id="map">К замку</button><button id="canyon">Каньон</button><button id="overview">Вся карта</button><button id="plus">+</button></div></div>
 <section id="menu" aria-label="Главное меню">
  <div id="home">
@@ -42,7 +42,7 @@
   </div>
   <button id="back">Назад</button>
  </section>
- <span id="version">v0.0.13</span>
+ <span id="version">v0.0.14</span>
 </section>
 <dialog id="loss" aria-labelledby="fallen">
  <h2 id="fallen">КОРОЛЕВСТВО ПАЛО</h2>
@@ -59,7 +59,9 @@
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=11s"></script>
 <script src="destruction.js?v=13"></script>
-<script src="effects.js?v=13"></script>
+<script src="characters.js?v=14"></script>
+<script src="crowd.js?v=14"></script>
+<script src="effects.js?v=14"></script>
 <script src="menu.js?v=12"></script>
 <script>
 (function(){"use strict";
@@ -463,7 +465,7 @@ $("upgrade").onclick=()=>{
  resources.gold-=next.cost;selected.level++;message("Башня улучшена.");sync();
 };
 const impacts=createImpacts();
-function newGame(){impacts.reset();frozenView=null;destruction.reset();collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};gateHP=gateMax;hallHP=hallMax;played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];arrows=[];remaining=0;cleared=0;random=rand(510);guards=watch.map(([x,y])=>({x,y,cd:0,phase:0,kind:"archer"}));buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450},{type:"tower",level:1,x:KX-440,y:KY-145},{type:"tower",level:1,x:KX-440,y:KY+145}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
+function newGame(){impacts.reset();frozenView=null;destruction.reset();collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};gateHP=gateMax;hallHP=hallMax;played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=rand(510);guards=watch.map(([x,y])=>({x,y,cd:0,phase:0,kind:"archer"}));buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450},{type:"tower",level:1,x:KX-440,y:KY-145},{type:"tower",level:1,x:KX-440,y:KY+145}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
 function defeat(){
  ended=true;active=false;mode=hover=selected=null;
  Sound.stop();pts.clear();gesture=null;
@@ -559,59 +561,17 @@ function human(p,bow,near,phase){
   }
  }
 }
-function unit(p,enemy=false){
- const {x,y,kind,phase=0}=p,orc=kind==="orc",bow=kind==="archer";
+function unit(p){
+ const {x,y,kind,phase=0}=p,bow=kind==="archer";
  const near=Math.min(1,Math.max(0,(z-.87)/.54)),body=Math.min(1,Math.max(0,(z-.24)/.28));
  const alpha=c.globalAlpha;
  if(body<1){
   c.globalAlpha=alpha*(1-body);
-  const a=(orc?2.45:1.75)/z;
-  ellipse(c,x,y,a,a,enemy?"#83c451":"#99c9f5");
+  ellipse(c,x,y,1.75/z,1.75/z,"#99c9f5");
  }
  if(!body){c.globalAlpha=alpha;return;}
  c.save();c.globalAlpha=alpha*body;c.translate(x,y);
- const scale=orc?1.42:enemy?.92:1;
- c.scale(scale,scale);
- if(!enemy){human(p,bow,near,phase);c.restore();c.globalAlpha=alpha;return;}
- const stride=Math.min(1,(p.speed||0)/20),walk=Math.sin(p.step||0)*stride;
- const action=p.attack?Math.sin(p.attack*10):0;
- const skin=orc?"#74874a":enemy?"#96aa59":"#e6b487",cloth=bow?"#30547b":orc?"#65412f":enemy?"#795234":["#547294","#914f38","#c19b66","#686993"][Math.floor(phase)%4];
- ellipse(c,2,3,7,5,"#1b281d66");
- c.rotate(p.dir??Math.PI);c.translate(Math.abs(walk)*.65+action,0);
- for(const side of [-1,1]){
-  const d=side*walk;
-  path(c,[[-1,side*2],[-6+d*3.7,side*2.7]],"#382e23",3.3);
-  ellipse(c,-5.7+d*3.7,side*2.7,2,1.3,"#614631");
-  path(c,[[0,side*4],[2-d*3+action*3,side*5]],cloth,3);
-  ellipse(c,2-d*3+action*3,side*5,1.35,1.35,skin);
- }
- ellipse(c,-.7,0,4.7,4.6,cloth);
- if(near){
-  c.globalAlpha*=near;
-  path(c,[[-2,-4],[-2,4]],"#493320",1.3);
-  ellipse(c,-2,0,.9,1,"#e2bc67");
-  path(c,[[-3.4,-3.3],[-1,-1.7],[1,3]],"#fff2be55",.7);
-  for(const d of [-1,1])path(c,[[-6+d*walk*3.7,d*2],[-6+d*walk*3.7,d*3.3]],"#ae8657",.55);
-  if(bow){
-   const u=6+action*2;
-   path(c,[[u-3,-7],[u,0],[u-3,7],[u-3-action*3,0],[u-3,-7]],"#e6bb77",.85);
-   path(c,[[-5,-4],[2,4]],"#ac814f",1.4);
-  }else if(enemy){
-   path(c,[[2,5],[9+action*4,5]],"#b5bab0",1.7);
-   if(orc){ellipse(c,2,-5,4,3,"#454840");ellipse(c,2,-5,2,2,"#b59b68");}
-   else poly(c,[[1,-2],[-2,-6],[3,-3]],skin);
-  }else if(phase%3<1)ellipse(c,3,-5,3,2.4,"#bc8a45");
-  c.globalAlpha=alpha*body;
- }
- ellipse(c,1,0,3.8,3.7,"#392e24");ellipse(c,1.6,0,3.4,3.25,skin);
- ellipse(c,.45,0,2.55,3.25,bow?"#768490":orc?"#494f40":enemy?"#65733d":phase%2<1?"#704326":"#ac7840");
- if(near){
-  c.globalAlpha*=near;
-  for(const d of [-1,1])ellipse(c,3.6,d*1.35,.55,.46,"#201e14");
-  ellipse(c,5,0,.88,.72,skin);
-  if(bow||orc)path(c,[[-2,-2],[1,-3],[2,2]],"#c2baa4",.7);
- }
- c.restore();c.globalAlpha=alpha;
+ human(p,bow,near,phase);c.restore();c.globalAlpha=alpha;
 }
 function tower(b){
  const {x,y,level:l=1}=b,w=10+l*2,stone=l>=3;
@@ -1045,7 +1005,7 @@ function spawn(){
  const n=spawned++,a=n*2.399+day*.41;
  const pool=sources[n%3];
  let i=pool[Math.floor(random()*pool.length)];
- for(let tries=0;foes.some(f=>(f.x-gx(i))**2+(f.y-gy(i))**2<784);tries++){
+ for(let tries=0;!crowd.fits(null,gx(i),gy(i),13);tries++){
   if(tries>30){spawned--;return false;}
   i=pool[Math.floor(random()*pool.length)];
  }
@@ -1054,32 +1014,21 @@ function spawn(){
  const f={x:gx(i),y:gy(i),phase:a,kind:orc?"orc":"goblin",
   hp:(orc?7:3)+Math.floor((day-1)/3),reserved:0,pace:108*(.91+.18*random()),
   lane:(random()-.5)*1280,gate:random()*44-22,dir:0,speed:0,
-  step:random()*TAU,cadence:.9+random()*.2,radius:orc?10:7.5};
- waypoint(f);foes.push(f);return true;
+  step:random()*TAU,cadence:.9+random()*.2,radius:orc?9.2:6.9,motion:0,facing:0,gait:a%TAU};
+ waypoint(f);foes.push(f);crowd.insert(foes.length-1);return true;
 }
-const heads=new Int32Array(fixed.length);
-// Bins are 32 units wide. A move per simulation tick is shorter
-// than the spare clearance around a pair of orcs.
-const binCols=Math.ceil(MW/32);
-function crowdCell(x,y){return Math.floor(x/32)+Math.floor(y/32)*binCols;}
+const crowd=createCrowd(MW,MH);
 const detours=[.68,-.68,1.35,-1.35,1.92,-1.92].map(a=>[Math.cos(a),Math.sin(a)]);
 function fitMove(f,x,y){
  if(x>hallLine||dist[cell(x,y)]<=0)return false;
  // Clearance for the model, not just its centre, at both stone jambs.
  if(x>gateLine+9&&x<portalExit&&Math.abs(y-KY)>24*gateScale-f.radius)return false;
- const id=crowdCell(x,y);
- for(let j=id-binCols;j<=id+binCols;j+=binCols)for(let k=j-1;k<=j+1;k++){
-  for(let h=heads[k];h;){
-   const p=foes[h-1];h=p.next;
-   if(p!==f&&(p.x-x)**2+(p.y-y)**2<(p.radius+f.radius)**2)return false;
-  }
- }
- return true;
+ return crowd.fits(f,x,y,f.radius);
 }
 function advance(dt){
  for(let i=0;i<foes.length;i++){
   const f=foes[i],id=cell(f.x,f.y);
-  f.bin=id;f.bucket=crowdCell(f.x,f.y);f.next=heads[f.bucket];heads[f.bucket]=i+1;
+  f.bin=id;
   f.ox=f.x;f.oy=f.y;
  }
  for(const f of foes){
@@ -1092,7 +1041,7 @@ function advance(dt){
    const lateral=f.y-KY;
    if(f.slot===undefined)f.slot=Math.max(-1,Math.min(1,Math.round(lateral/20)));
    const progress=Math.max(0,Math.min(1,(f.x-portalExit)/105));
-   const lane=f.slot*21.5;
+   const lane=f.slot*19.5;
    const goal=lane+progress*(f.slot*36+f.gate);
    const shift=goal-lateral;
    const approach=f.x<gateLine&&Math.abs(lateral)>23;
@@ -1140,19 +1089,11 @@ function advance(dt){
    continue;
   }
   if(Math.abs(f.tx-f.x)+Math.abs(f.ty-f.y)<11||f.repath){waypoint(f);f.repath=false;}
-  let sx=0,sy=0;
-  for(let j=f.bucket-binCols;j<=f.bucket+binCols;j+=binCols)for(let k=j-1;k<=j+1;k++){
-   for(let h=heads[k];h;){
-    const p=foes[h-1];h=p.next;
-    if(p===f)continue;
-    const dx=f.x-p.x,dy=f.y-p.y,d2=dx*dx+dy*dy;
-    if(d2<961){const q=1-Math.sqrt(d2)/31;sx+=dx*q;sy+=dy*q;}
-   }
-  }
+  crowd.separate(f);
   const x=f.x,y=f.y,angle=Math.atan2(f.ty-y,f.tx-x);
   steer(f,angle,f.pace,dt);
-  const u=Math.min((cols-1)*20,f.x+Math.max(-55,Math.min(55,sx*10))*dt);
-  const v=f.y+Math.max(-55,Math.min(55,sy*10))*dt;
+  const u=Math.min((cols-1)*20,f.x+f.pushX*dt);
+  const v=f.y+f.pushY*dt;
   if(dist[cell(u,v)]>0){f.x=u;f.y=v;}
   else if(dist[cell(f.x,f.y)]<=0||f.x>(cols-1)*20){
    f.x=x;f.y=y;f.dir=angle;f.repath=true;
@@ -1162,6 +1103,7 @@ function advance(dt){
  for(const f of foes){f.nx=f.x;f.ny=f.y;f.x=f.ox;f.y=f.oy;}
  for(const f of foes){
   const u=f.nx-f.x,v=f.ny-f.y;
+  if(!u&&!v){f.vx=f.vy=0;f.motion*=.8;f.facing=f.dir;continue;}
   if(fitMove(f,f.nx,f.ny)){f.x=f.nx;f.y=f.ny;}
   // Slide parallel to an obstacle when two neighbours block the diagonal.
   else if(f.recover&&Math.abs(u)>.1&&fitMove(f,f.nx,f.y)){f.x=f.nx;}
@@ -1174,7 +1116,7 @@ function advance(dt){
     if(fitMove(f,x,y)){f.x=x;f.y=y;f.repath=true;break;}
    }
   }
-  f.vx=(f.x-f.ox)/dt;f.vy=(f.y-f.oy)/dt;
+  crowd.settle(f,dt);
   if(!gateHP&&f.slot!==undefined&&!f.attack){
    const moved=Math.hypot(f.vx,f.vy);
    f.speed=moved;f.step+=moved*dt*.19*f.cadence;
@@ -1185,7 +1127,7 @@ function advance(dt){
    }
   }
  }
- for(const f of foes)heads[f.bucket]=0;
+
 }
 function shoot(dt){
  let front=0;
@@ -1287,6 +1229,7 @@ for(const p of people){
  p.attack=v?0:.15+.14*Math.sin(clock*3+p.phase);
 }
 if(active){
+ crowd.rebuild(foes);
  if(foes.length<456){
   spawnTimer-=dt;
   while(spawnTimer<=0&&remaining>0&&foes.length<456){
@@ -1335,41 +1278,9 @@ function fortress(){
  destruction.draw(c,z);
  for(const guard of guards)if(visible(guard.x,guard.y))unit(guard);
 }
-// Render the original enemy art into a bounded gait/attack atlas.
- // Keep full vector animation for close inspection.
-const poses=new Map();
-function enemySheet(kind){
- const key=kind+(z>.87?1:0);
- if(poses.has(key))return poses.get(key);
- const image=document.createElement("canvas"),front=c,zoom=z;
- image.width=7*96;image.height=3*96;
- try{
-  c=image.getContext("2d");z=zoom>.87?1.42:.75;
-  for(let frame=0;frame<21;frame++){
-   c.setTransform(2,0,0,2,48+(frame%7)*96,48+Math.floor(frame/7)*96);
-   unit({kind,x:0,y:0,dir:0,speed:frame>=8?30:0,
-    step:frame>=8?Math.asin((frame-14)/6):0,attack:frame>0&&frame<8?(frame-1)/20:0},true);
-  }
- }finally{z=zoom;c=front;}
- poses.set(key,image);return image;
-}
-function fallen(f){return enemySheet(f.kind);}
 function horde(){
- if(z>.24){
-  for(const f of foes)if(visible(f.x,f.y,26)){
-   if(z<.52||z>1.55||foes.length<55){unit(f,true);continue;}
-   const sprite=enemySheet(f.kind);
-   const frame=f.attack?1+Math.round(f.attack*20):8+Math.round((Math.sin(f.step)+1)*6);
-   c.save();c.translate(f.x,f.y);c.rotate(f.dir);c.drawImage(sprite,(frame%7)*96,Math.floor(frame/7)*96,96,96,-24,-24,48,48);c.restore();
-  }
-  return;
- }
- c.beginPath();
- for(const f of foes)if(visible(f.x,f.y)){
-  const r=(f.kind==="orc"?2.45:1.75)/z;
-  c.moveTo(f.x+r,f.y);c.arc(f.x,f.y,r,0,TAU);
- }
- c.fillStyle="#83c451";c.fill();
+ const dx=W/(2*z),dy=H/(2*z);
+ Characters.draw(c,foes,z,clock,cx-dx,cy-dy,cx+dx,cy+dy);
 }
 // The simulation is frozen at defeat. Composite the stopped units once,
  // leaving the courtyard, falling masonry and weather free to animate.
@@ -1394,7 +1305,7 @@ function drawUnits(){
 function draw(){c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-cx,-cy);landscape();Atmosphere.land(c,cx,cy,z,W,H,paintTree);
 if(selected){ellipse(c,selected.x,selected.y,levels[selected.level-1].range,levels[selected.level-1].range,"#f2d98922");c.strokeStyle="#f2d989";c.lineWidth=1/z;c.stroke();}
 if(visible(KX,KY,472))fortress();for(const b of buildings)if(visible(b.x,b.y))building(b);
-impacts.ground(c,clock,z,visible,fallen);drawUnits();impacts.air(c,clock,z,visible);
+impacts.ground(c,clock,z,visible,Characters.fallen);drawUnits();impacts.air(c,clock,z,visible);
 if(mode&&hover){c.globalAlpha=.6;building({type:mode,x:hover[0],y:hover[1]});c.globalAlpha=1;c.strokeStyle=canBuild(...hover)?"#dce4a8":"#bc7764";c.lineWidth=2;c.strokeRect(hover[0]-19,hover[1]-19,38,38);}c.restore();Atmosphere.sky(c,W,H,D,cx,cy,z);}
 function zoom(n,x=W/2,y=H/2){let a=world(x,y);z=Math.max(minimum(),Math.min(4,n));cx=a[0]-(x-W/2)/z;cy=a[1]-(y-H/2)/z;clamp();}
 let rate=2,accumulator=0;
