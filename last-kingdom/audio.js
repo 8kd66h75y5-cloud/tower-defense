@@ -50,6 +50,31 @@ const Sound=(()=>{
   src.buffer=buffer;src.loop=true;src.loopStart=offset;src.loopEnd=offset+duration;
   src.connect(b.gain);src.start(0,offset);b.level=1;
  }
+ // Five soft, non-metallic takes per event. Keep the existing spatial
+ // buses and channel limits. Each buffer is created only once per session.
+ const arrows={release:[],flight:[],hit:[]};
+ function bowSounds(){
+  for(let i=0;i<5;i++){
+   let fibre=0,air=0,body=0;
+   const length=.108+i*.008;
+   arrows.release.push(sample(length,(t,n,low)=>{
+    fibre+=(.21+.026*i)*(n-fibre);
+    const u=t/length;
+    const flex=Math.sin(6.283*(203+14*i)*t*(1-2.6*t));
+    return (.56*(fibre-low)+.115*flex)*Math.min(1,t/.005)*Math.exp(-4.9*u);
+   }));
+   arrows.flight.push(sample(.28,(t,n,low)=>{
+    air+=(.27+.02*i)*(n-air);
+    const u=t/.28;
+    const breath=.047*Math.sin(6.283*(1380+85*i)*t*(1-.23*u));
+    return (.43*(air-low)+breath)*Math.sin(Math.PI*u)**2;
+   }));
+   arrows.hit.push(sample(.135+i*.009,(t,n,low)=>{
+    body+=(.064+.008*i)*(n-body);
+    return (body*.73+low*.42)*Math.min(1,t/.011)*Math.exp(-t*(23+i));
+   }));
+  }
+ }
  function ready(decoded){
   bank=decoded;
   // Measure decoder delay against the first sharp bow attack, preceded
@@ -82,6 +107,7 @@ const Sound=(()=>{
    });
    // Independent turbulence bands with a slowly varying envelope.
    let lo=0,mid=0;
+   bowSounds();
    buffers.wind=sample(6,(t,n)=>{
     lo+=.016*(n-lo);mid+=.089*(n-mid);
     return (.8+.13*Math.cos(3.14*t)+.07*Math.sin(5.24*t))*(mid-.8*lo);
@@ -108,13 +134,13 @@ const Sound=(()=>{
   const interval=name==="release"?.085:name==="hit"?.095:name==="flight"?.18:.32;
   if(!horn&&(voices.size>=7||now-(last[name]??-5)<interval))return;
   if(horn&&voices.size>=8)return;
-  const clips=SoundClips[name],count=clips?.length||3;
+  const takes=arrows[name],clips=takes?null:SoundClips[name],count=takes?.length||clips?.length||3;
   let index=Math.floor(Math.random()*count);
   if(count>1&&index===previous[name])index=(index+1)%count;
   previous[name]=index;
-  const [offset,len,gain]=clips?clips[index]:[0,0,1];
+  const [offset,len,gain]=clips?clips[index]:[0,takes?.[index].duration,name==="flight"?.29:name==="release"?.64:1];
   const src=ctx.createBufferSource(),bus=spatial(nature?wildlife:weather?ambient:effects);
-  src.buffer=clips?bank:buffers["cricket"+index];
+  src.buffer=takes?takes[index]:clips?bank:buffers["cricket"+index];
   src.playbackRate.value=duration?len/duration:horn?1:random(.91,1.08);
   const base=gain*(horn?1:random(.74,1));
   bus.gain.gain.value=base*strength;

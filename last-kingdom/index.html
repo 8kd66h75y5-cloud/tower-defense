@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.11</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.12</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}#top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;right:10px;pointer-events:none;display:flex;flex-direction:column;gap:6px}#title{letter-spacing:2px;font:700 16px Georgia,serif;text-shadow:0 2px 3px #162015}#title small{font:10px system-ui;letter-spacing:1px;color:#dac69a}#stats{display:flex;gap:5px;flex-wrap:wrap}#stats span,#message{background:#222a22e8;border:1px solid #697055;border-radius:7px;padding:6px 9px;white-space:nowrap}#message{font-size:12px;white-space:normal;align-self:flex-start;max-width:95%}#bottom{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 9px);display:flex;flex-direction:column;gap:6px;pointer-events:none}#bottom>div{display:flex;flex-wrap:wrap;gap:5px}#bottom button{pointer-events:auto;font-size:12px}#build{background:#20281edb;padding:6px;border-radius:10px;align-self:flex-start}#wave{background:#9e7440;border-color:#cdb07b;color:#fff4db}#map{margin-left:auto}#diag{position:absolute;top:45%;left:10%;width:80%;background:#29332b;padding:18px;border:1px solid #969b7f;border-radius:12px;text-align:center}#legend{color:#d5c9ab;font-size:11px;text-shadow:0 1px 3px #151b12;align-self:flex-start;background:#1f281ed4;padding:5px 8px;border-radius:5px}
 #game{height:100dvh}#top,#bottom{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
@@ -8,9 +8,24 @@
 @media(max-width:850px){#bottom button{padding:6px;font-size:11px}#stats{font-size:11px}#message{font-size:11px}#stats span{padding:5px}#bottom>div{gap:3px}}
 @media(max-width:520px){#bottom>div:last-child{display:grid;grid-template-columns:repeat(4,1fr)}#map{margin:0}#minus{grid-row:2;grid-column:1}#plus{grid-row:2;grid-column:4}#overview{grid-row:1;grid-column:4}#bottom #speed{position:absolute;bottom:84px;right:0;min-width:44px}#inspect{max-width:calc(100% - 48px)}}
 @media(max-height:500px){#top{flex-direction:row;align-items:center}#message{position:absolute;top:34px}#bottom{gap:3px}#title{font-size:12px}#inspect{position:absolute;bottom:46px;left:260px;max-width:48%}}
+
+#stats .meter{position:relative;overflow:hidden;padding-bottom:8px;font-variant-numeric:tabular-nums}
+.meter:after{content:"";position:absolute;bottom:0;left:0;height:4px;width:var(--fill,100%);background:var(--tone,#91c878);transition:width .14s linear,background .25s}
+#loss{margin:auto;padding:clamp(16px,4vh,36px) clamp(18px,5vw,46px);width:min(440px,93vw);max-height:94dvh;background:#171c19f7;color:#e8dfcc;border:1px solid #99825c;outline:1px solid #82725373;outline-offset:-7px;text-align:center;box-shadow:0 12px 60px #08090790}
+#loss[open]{animation:appear .75s both}
+#loss::backdrop{background:#090c0cba;animation:appear .8s both}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+#loss h2{color:#edce95;font:normal clamp(17px,5vw,25px) Georgia,serif;letter-spacing:.07em;margin:0 0 1em}
+#loss dl{display:grid;grid-template-columns:1fr auto;text-align:left;gap:clamp(5px,1.8vh,14px);margin:0 0 1.4em;font-size:14px}
+#loss dd{margin:0;color:#ffe1a3;font-variant-numeric:tabular-nums;text-align:right}
+#loss button{font-size:13px;margin:2px;padding:9px}
+#again{background:#886333;border-color:#cba973}
+@media(max-height:500px){#stats{font-size:11px}#stats span{padding:4px}#title{display:none}#message{top:36px}}
+@media(max-width:540px){#stats{gap:3px}#stats span{font-size:10px;padding:4px}#stats .meter{order:-1}}
+@media(max-width:370px){#stats{max-width:290px}}
 </style><link rel="stylesheet" href="menu.css?v=8"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
-<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.11</small></div><div id="stats"><span id="gold">Золото 160</span><span id="hp">Замок 100%</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
+<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.12</small></div><div id="stats"><span id="gold">Золото 160</span><span class="meter" id="gateHP">Ворота 2500</span><span class="meter" id="hallHP">Ратуша 5000</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
 <div id="bottom"><div id="build"><button id="tower"><svg width="20" height="22" viewBox="0 0 24 24"><path stroke="#dfae72" stroke-width="2" fill="none" d="M5 23L8 9H16L19 23M6 22L17 11M18 22L7 11M3 9H21V5H3ZM7 5V1M17 5V1"/></svg>Башня · 45</button><button id="upgrade" hidden></button><button id="cancel" hidden>×</button></div><span id="inspect" hidden></span><div><button id="wave">Начать волну</button><button id="speed" aria-label="Скорость волны">×2</button><button id="pause">Пауза</button><button id="reset">Заново</button><button id="minus">−</button><button id="map">К замку</button><button id="canyon">Каньон</button><button id="overview">Вся карта</button><button id="plus">+</button></div></div>
 <section id="menu" aria-label="Главное меню">
  <div id="home">
@@ -27,20 +42,29 @@
   </div>
   <button id="back">Назад</button>
  </section>
- <span id="version">v0.0.11</span>
+ <span id="version">v0.0.12</span>
 </section>
+<dialog id="loss" aria-labelledby="fallen">
+ <h2 id="fallen">КОРОЛЕВСТВО ПАЛО</h2>
+ <dl><dt>Отражено волн</dt><dd id="completed"></dd>
+ <dt>Время игры</dt><dd id="duration"></dd>
+ <dt>Побеждено врагов</dt><dd id="defeated"></dd>
+ <dt>Построено башен</dt><dd id="built"></dd>
+ <dt>Заработано золота</dt><dd id="income"></dd></dl>
+ <button id="again">Играть снова</button><button id="homeButton">Главное меню</button>
+</dialog>
 <div id="curtain"></div>
 <script src="settings.js?v=8"></script>
-<script src="audio.js?v=11s"></script>
+<script src="audio.js?v=12"></script>
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=11s"></script>
-<script src="menu.js?v=8"></script>
+<script src="menu.js?v=12"></script>
 <script>
 (function(){"use strict";
 const $=id=>document.getElementById(id),cv=$("game");let c=cv.getContext("2d");if(!c){$("diag").textContent="Canvas недоступен";return;}
 window.addEventListener("error",e=>{$("diag").style.display="block";$("diag").textContent="Ошибка запуска: "+e.message;});
 const MW=8800,MH=5000,KX=6680,KY=2500,TAU=Math.PI*2,R=356.25,ROAD_END=KX-285*Math.cos(Math.PI/8),ENTRY=KX-R*Math.cos(Math.PI/8),SPAWN=790;
-let W=390,H=780,D=1,z=.7,cx=1230,cy=740,clock=0,prev=0,paused=false,mode=null,hover=null,day=1,active=false,spawned=0,spawnTimer=0,ended=false,resources,buildings,people,foes,arrows,health,earn,guards,remaining,cleared;
+let W=390,H=780,D=1,z=.7,cx=1230,cy=740,clock=0,prev=0,paused=false,mode=null,hover=null,day=1,active=false,spawned=0,spawnTimer=0,ended=false,resources,buildings,people,foes,arrows,gateHP,hallHP,played,built,earn,guards,remaining,cleared;
 function rand(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;};}const r=rand(7341);
 function roadY(x){let t=Math.max(0,Math.min(1,(ROAD_END-x)/(ROAD_END-SPAWN)));return KY+Math.sin(t*TAU*1.65)*276*Math.sin(Math.PI*t)+Math.sin(t*Math.PI)*110;}
 function riverX(y){return 408+96*Math.sin(y*.004)+35*Math.sin(y*.009);}
@@ -356,12 +380,20 @@ const levels=[
  {cost:130,range:270,damage:4,cd:.32,name:"Каменная"},
  {cost:175,range:300,damage:6,cd:.28,name:"Крепостная"}
 ];
+const gateMax=2500,hallMax=5000;
+function meter(id,label,value,max){
+ const node=$(id),ratio=value/max;
+ node.textContent=label+" "+Math.ceil(value);
+ node.style.setProperty("--fill",100*ratio+"%");
+ node.style.setProperty("--tone",ratio<=.25?"#eb6756":ratio<=.65?"#efbe50":"#91c878");
+ node.title=label+" "+Math.ceil(value)+" / "+max+" HP";
+}
 function sync(){
  const l=selected?.level;
- const key=[l,resources.gold,day,active,ended,paused,mode,remaining+foes.length,Math.ceil(health)].join();
+ const key=[l,resources.gold,day,active,ended,paused,mode,remaining+foes.length,Math.ceil(gateHP),Math.ceil(hallHP)].join();
  if(key===ui)return;ui=key;
  $("gold").textContent="Золото "+resources.gold;
- $("hp").textContent="Замок "+Math.ceil(health)+"%";
+ meter("gateHP","Ворота",gateHP,gateMax);meter("hallHP","Ратуша",hallHP,hallMax);
  $("count").textContent="Башни "+(posts.length-guards.length);
  $("round").textContent=(day>30?"∞ "+(day-30):"Волна "+day+"/30")+(active?" · "+(remaining+foes.length):"");
  $("wave").disabled=active||ended||paused;
@@ -392,7 +424,7 @@ function place(x,y){
  if(!routes()){
   buildings.pop();routes();message("Оставь проход к воротам.");return;
  }
- selected=tower;resources.gold-=levels[0].cost;
+ selected=tower;built++;resources.gold-=levels[0].cost;
  mode=hover=null;message("Дозорная башня построена.");sync();
 }
 // Use the very same cell seeds as terrain, including the decorative shrubs.
@@ -425,7 +457,19 @@ $("upgrade").onclick=()=>{
  if(!next||resources.gold<next.cost)return;
  resources.gold-=next.cost;selected.level++;message("Башня улучшена.");sync();
 };
-function newGame(){Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};health=100;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];arrows=[];remaining=0;cleared=0;random=rand(510);guards=watch.map(([x,y])=>({x,y,cd:0,phase:0,kind:"archer"}));buildings=[{type:"house",x:KX+385,y:KY-195},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450},{type:"tower",level:1,x:KX-440,y:KY-145},{type:"tower",level:1,x:KX-440,y:KY+145}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
+function newGame(){Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};gateHP=gateMax;hallHP=hallMax;played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];arrows=[];remaining=0;cleared=0;random=rand(510);guards=watch.map(([x,y])=>({x,y,cd:0,phase:0,kind:"archer"}));buildings=[{type:"house",x:KX+385,y:KY-195},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450},{type:"tower",level:1,x:KX-440,y:KY-145},{type:"tower",level:1,x:KX-440,y:KY+145}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
+function defeat(){
+ ended=true;active=false;mode=hover=selected=null;
+ Sound.stop();pts.clear();gesture=null;
+ $("completed").textContent=day-1;
+ const seconds=Math.floor(played);
+ $("duration").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+ $("defeated").textContent=cleared;$("built").textContent=built;$("income").textContent=earn;
+ sync();$("loss").showModal();
+}
+$("loss").oncancel=e=>e.preventDefault();
+$("again").onclick=()=>{$("loss").close();newGame();prev=0;};
+$("homeButton").onclick=()=>{$("loss").close();newGame();Menu.home();compose();prev=0;};
 function message(s){$("message").textContent=s;}
 function resize(){W=Math.max(1,cv.clientWidth||window.innerWidth);H=Math.max(1,cv.clientHeight||window.innerHeight);D=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*D);cv.height=Math.round(H*D);clamp();}
 function focus(){z=Math.min(1.05,Math.max(.33,Math.min(W/1020,H/1080)));cx=KX;cy=KY;clamp();}
@@ -887,7 +931,7 @@ function keep(){
 
 function building(b,ghost=false){let {x,y,type}=b;if(type==="farm"){box(x-36,y-25,72,50,"#85774d","#6c6244");for(let j=0;j<5;j++){path(c,[[x-31,y-18+j*9],[x+31,y-18+j*9]],"#a39a58",3);for(let i=-27;i<=27;i+=9)ellipse(c,x+i,y-18+j*9,2,3,"#c1b86d");}return;}if(type==="tower"){tower(b);return;}ellipse(c,x+6,y+8,28,21,"#556442");box(x-19,y-14,38,31,"#b79b70");box(x-5,y+8,10,9,"#574d3a");c.beginPath();c.moveTo(x-25,y-13);c.lineTo(x,y-26);c.lineTo(x+25,y-13);c.lineTo(x+25,y+8);c.lineTo(x,y+21);c.lineTo(x-25,y+8);c.closePath();c.fillStyle="#8d6249";c.fill();c.strokeStyle="#594b39";c.stroke();path(c,[[x,y-26],[x,y+21]],"#ae8260",2);for(let i=0;i<4;i++){path(c,[[x-21+i*5,y-12-i*2.7],[x-21+i*5,y+9+i*2.7]],"#76543f",.7);}}
 // One shared distance field. Rebuild only when the settlement layout changes.
-const stepSize=20,cols=Math.floor((ENTRY-22)/stepSize)+1,rows=MH/stepSize;
+const stepSize=20,gateLine=6320,hallLine=KX-160,cols=hallLine/stepSize+1,rows=MH/stepSize;
 const fixed=new Uint8Array(cols*rows),dist=new Int32Array(fixed.length);
 const queue=new Int32Array(fixed.length),offsets=[1,-cols,cols,-1];
 const cell=(x,y)=>Math.round(y/stepSize)*cols+Math.round(x/stepSize);
@@ -923,8 +967,14 @@ function routes(){
  for(let i=0;i<fixed.length;i++)if(fixed[i])dist[i]=-1;
  for(const b of buildings)block(dist,b.x,b.y,b.type==='tower'?26:42,b.type==='tower'?26:40);
  let head=0,end=0;
- for(let d=-100;d<=100;d+=20){
-  const i=cell((cols-1)*20,KY+d);
+ // Open just the gate tunnel, then fan out across the inner court.
+ for(let x=gateLine+20;x<=hallLine;x+=20){
+  const half=x<ENTRY+55?0:Math.min(80,x-6400);
+  for(let y=0;y<MH;y+=20)if(gateHP>0||Math.abs(y-KY)>half)dist[cell(x,y)]=-1;
+ }
+ const reach=gateHP>0?20:80;
+ for(let d=-reach;d<=reach;d+=20){
+  const i=cell(gateHP>0?gateLine:hallLine,KY+d);
   if(!dist[i]){dist[i]=1;queue[end++]=i;}
  }
  while(head<end){
@@ -938,7 +988,7 @@ function routes(){
  for(let i=0;i<dist.length;i++){
   if(dist[i]<=0)continue;
   const x=gx(i),y=gy(i);
-  if(x<2450&&x>riverX(y)+125&&Math.abs(y-KY)<1250){
+  if(x<2450&&x>riverX(y)+125&&Math.abs(y-KY)<1470){
    sources[x<1000?0:y<roadY(x)?1:2].push(i);
   }
  }
@@ -990,7 +1040,7 @@ function spawn(){
  const orc=Math.floor((n+1)*ratio)>Math.floor(n*ratio);
  const f={x:gx(i),y:gy(i),phase:a,kind:orc?"orc":"goblin",
   hp:(orc?7:3)+Math.floor((day-1)/3),reserved:0,pace:108*(.91+.18*random()),
-  lane:(random()-.5)*980,gate:random()*194-97,dir:0,speed:0,
+  lane:(random()-.5)*1280,gate:random()*38-19,dir:0,speed:0,
   step:random()*TAU,cadence:.9+random()*.2,radius:orc?10:7};
  waypoint(f);foes.push(f);return true;
 }
@@ -1017,7 +1067,7 @@ function advance(dt){
   f.ox=f.x;f.oy=f.y;
  }
  for(const f of foes){
-  const id=f.bin;
+  const id=f.bin;f.attack=0;
   if(dist[id]<(f.best??Infinity)){f.best=dist[id];f.since=clock;}
   // At tight bends fall back to the next adjacent cell, avoiding corner cutting.
   if(dist[id]>1&&(f.recover||clock-f.since>.72)){
@@ -1036,7 +1086,16 @@ function advance(dt){
   }
   if(dist[id]===1){
    f.since=clock;f.speed=0;f.attack=.15+.15*Math.sin(clock*7+f.phase);
-   health=Math.max(0,health-dt*.42);continue;
+   f.dir=0;
+   const damage=(f.kind==="orc"?42:24)*dt;
+   if(gateHP>0){
+    gateHP=Math.max(0,gateHP-damage);
+    if(!gateHP){
+     routes();
+     message("Ворота пали. Защитите ратушу!");
+    }
+   }else hallHP=Math.max(0,hallHP-damage);
+   continue;
   }
   if(Math.abs(f.tx-f.x)+Math.abs(f.ty-f.y)<11||f.repath){waypoint(f);f.repath=false;}
   let sx=0,sy=0;
@@ -1118,7 +1177,7 @@ function shoot(dt){
   const a=arrows[i];a.t+=dt;
   if(a.t<a.duration)continue;
   const f=a.f;f.reserved-=a.damage;Sound.landed(a);
-  if(f.hp>0&&(f.hp-=a.damage)<=0){Sound.play(f.kind,f);resources.gold+=2;cleared++;}
+  if(f.hp>0&&(f.hp-=a.damage)<=0){Sound.play(f.kind,f);resources.gold+=2;earn+=2;cleared++;}
   const last=arrows.pop();
   if(i<arrows.length)arrows[i]=last;
   a.f=null;if(spareArrows.length<256)spareArrows.push(a);
@@ -1160,7 +1219,7 @@ function volley(){
  if(far)c.stroke();
  c.restore();
 }
-function wave(){if(Menu.active||active||ended||paused)return;Sound.play("horn");active=true;spawned=0;spawnTimer=0;remaining=42+day*8;message((day>30?"Бесконечный режим · "+(day-30):"Волна "+day+"/30")+" · Орда наступает.");sync();}
+function wave(){if(Menu.active||active||ended||paused)return;Sound.play("horn");active=true;spawned=0;spawnTimer=0;remaining=Math.round((42+day*8)*1.27);message((day>30?"Бесконечный режим · "+(day-30):"Волна "+day+"/30")+" · Орда наступает.");sync();}
 function update(dt){if(paused||ended)return;clock+=dt;
 for(const p of people){
  const angle=p.phase+clock*.18;
@@ -1172,17 +1231,48 @@ for(const p of people){
  p.attack=v?0:.15+.14*Math.sin(clock*3+p.phase);
 }
 if(active){
- if(foes.length<360){
+ if(foes.length<456){
   spawnTimer-=dt;
-  while(spawnTimer<=0&&remaining>0&&foes.length<360){
+  while(spawnTimer<=0&&remaining>0&&foes.length<456){
    if(!spawn()){spawnTimer=.08;break;}remaining--;spawnTimer+=Math.max(.115,.21-day*.003);
   }
  }
- advance(dt);shoot(dt);
-foes=foes.filter(f=>f.hp>0);if(health<=0){ended=true;active=false;message("Поселение пало. Нажми «Заново».");}else if(remaining===0&&foes.length===0){active=false;day++;resources.gold+=35;message(day===31?"30 волн отражены · +35 золота. Далее бесконечный режим.":"Волна отражена · +35 золота");}}
+ advance(dt);if(hallHP<=0){defeat();return;}shoot(dt);
+foes=foes.filter(f=>f.hp>0);if(remaining===0&&foes.length===0){active=false;day++;resources.gold+=35;earn+=35;message(day===31?"30 волн отражены · +35 золота. Далее бесконечный режим.":"Волна отражена · +35 золота");}}
 }
 // Cache static masonry at two resolutions. Only the standard moves.
 const castleLayers=new Map();
+function siegeDamage(){
+ c.save();c.translate(ENTRY,KY);
+ if(!gateHP){
+  // Clear a path through both the timber leaves and the portcullis.
+  box(-14,-23,41,46,"#87765d");
+  for(let i=-21;i<=21;i+=7)path(c,[[-14,i],[27,i]],"#6a5a45",1);
+  for(const sign of [-1,1]){
+   for(let i=0;i<5;i++){
+    c.save();c.translate(-14+i*9,sign*(17+i%3*2));c.rotate(sign*(i-2)*.34);
+    box(-6,-2,13,4,i%2?"#4c3928":"#765030","#30261d");c.restore();
+   }
+   path(c,[[18,sign*23],[20,sign*16],[26,sign*15]],"#39342e",3);
+  }
+ }else if(gateHP<=gateMax*.65){
+  poly(c,[[-11,-14],[4,-9],[-6,-4],[10,2],[-7,1],[-1,8],[-11,13]],"#2c2119");
+  path(c,[[-12,-17],[3,-12],[-4,-5],[8,1]],"#d29659",1.6);
+  path(c,[[-10,9],[7,14],[3,19]],"#231d19",3);
+ }
+ c.translate(KX-ENTRY,0);
+ if(hallHP<=hallMax*.65){
+  const rng=rand(170);
+  for(let n=0;n<(hallHP<=hallMax*.25?4:2);n++){
+   const x=[-67,44,74,-29][n],y=[12,-21,15,-18][n];
+   shade(c,x,y,39,26,"#140e0ae8");
+   poly(c,[[x-17,y-5],[x-3,y-11],[x+13,y-5],[x+8,y+7],[x-9,y+10]],"#28241e");
+   for(let i=-1;i<=1;i++)path(c,[[x+9*i,y-10],[x+9*i+4,y+rng()*11]],"#805738",3);
+   for(let i=0;i<12;i++)box(x+rng()*38-19,y+rng()*24-12,4,3,i%2?"#59626a":"#393932");
+  }
+ }
+ c.restore();
+}
 function fortress(){
  const scale=z>1?2:1;
  if(!castleLayers.has(scale)){
@@ -1195,7 +1285,8 @@ function fortress(){
   }finally{c=front;}
  }
  c.drawImage(castleLayers.get(scale),KX-400,KY-400,800,800);
- standard();
+ if(gateHP<=gateMax*.65)siegeDamage();
+ if(hallHP>0)standard();
  for(const guard of guards)if(visible(guard.x,guard.y))unit(guard);
 }
 function horde(){
@@ -1244,8 +1335,9 @@ function nearestTree(){
 function frame(t){
  const elapsed=prev?Math.min(.15,Math.max(0,(t-prev)/1000)):0;
  prev=t;
+ if(!paused&&!ended&&!Menu.active)played+=elapsed;
  const sky=Atmosphere.update(elapsed);
- Sound.mix(sky,riverX(cy),nearestTree,foes,cx,cy,z,W,paused,rate);
+ Sound.mix(sky,riverX(cy),nearestTree,foes,cx,cy,z,W,paused||ended,rate);
  tick(elapsed);draw();sync();requestAnimationFrame(frame);
 }
 $("tower").onclick=()=>{selected=null;mode=mode?null:"tower";hover=null;message(mode?"Коснись свободной земли вне дорог.":"Выбери башню для улучшения.");sync();};$("cancel").onclick=()=>{selected=null;mode=null;hover=null;message("Выбери башню для улучшения.");sync();};$("wave").onclick=wave;$("pause").onclick=()=>{paused=!paused;sync();};$("reset").onclick=newGame;$("map").onclick=focus;$("canyon").onclick=()=>{cx=1250;cy=roadY(1250);z=Math.max(.22,Math.min(.75,W/1900));clamp();};$("overview").onclick=()=>{cx=MW/2;cy=MH/2;z=minimum();clamp();};$("plus").onclick=()=>zoom(z*1.22);$("minus").onclick=()=>zoom(z/1.22);

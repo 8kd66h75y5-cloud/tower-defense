@@ -37,5 +37,9 @@ const Menu=(()=>{
    },710);
   };
  }
- return {start,get active(){return state!=="game";}};
+ function home(){
+  state="menu";document.body.classList.add("intro");
+  get("menu").hidden=false;get("play").focus({preventScroll:true});
+ }
+ return {start,home,get active(){return state!=="game";}};
 })();
