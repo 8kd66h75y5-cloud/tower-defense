@@ -55,9 +55,10 @@
 </dialog>
 <div id="curtain"></div>
 <script src="settings.js?v=8"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=12d"></script>
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=11s"></script>
+<script src="destruction.js?v=12"></script>
 <script src="menu.js?v=12"></script>
 <script>
 (function(){"use strict";
@@ -457,7 +458,7 @@ $("upgrade").onclick=()=>{
  if(!next||resources.gold<next.cost)return;
  resources.gold-=next.cost;selected.level++;message("Башня улучшена.");sync();
 };
-function newGame(){Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};gateHP=gateMax;hallHP=hallMax;played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];arrows=[];remaining=0;cleared=0;random=rand(510);guards=watch.map(([x,y])=>({x,y,cd:0,phase:0,kind:"archer"}));buildings=[{type:"house",x:KX+385,y:KY-195},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450},{type:"tower",level:1,x:KX-440,y:KY-145},{type:"tower",level:1,x:KX-440,y:KY+145}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
+function newGame(){frozenView=null;destruction.reset();collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};gateHP=gateMax;hallHP=hallMax;played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];arrows=[];remaining=0;cleared=0;random=rand(510);guards=watch.map(([x,y])=>({x,y,cd:0,phase:0,kind:"archer"}));buildings=[{type:"house",x:KX+385,y:KY-195},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450},{type:"tower",level:1,x:KX-440,y:KY-145},{type:"tower",level:1,x:KX-440,y:KY+145}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("Построй башни у дороги или начни волну.");sync();}
 function defeat(){
  ended=true;active=false;mode=hover=selected=null;
  Sound.stop();pts.clear();gesture=null;
@@ -805,14 +806,6 @@ function westGate(){
  c.save();c.translate(ENTRY-KX,0);
  box(-26,-27,91,54,"#938166","#524b3b");
  for(let i=-21;i<=21;i+=7)path(c,[[-26,i],[65,i]],"#76694f",1);
- for(const post of [12,22])path(c,[[post,-25],[post,25]],"#40382b",3);
- for(let i=-20;i<=20;i+=5)path(c,[[10,i],[24,i]],"#38352b",1.5);
- box(-13,-26,24,52,"#372d24");
- for(let i=-24;i<24;i+=6)box(-10,i,17,5.5,"#916038","#503820");
- for(const y of [-19,-6,6,19]){
-  box(-12,y-2,21,4,"#45433a");
-  for(const x of [-8,4])ellipse(c,x,y,1.3,1.3,"#bd995a");
- }
  for(const s of [-1,1]){
   box(-29,s*34-11,71,22,"#595b51","#414337");
   for(let row=0;row<2;row++)for(let i=0;i<5;i++)
@@ -894,21 +887,33 @@ function greatHall(){
   path(c,[[x-6,61],[x+6,61]],"#d3af64",2);
   poly(c,[[x,67],[x+4,74],[x,81],[x-4,74]],"#f3cd73");
  }
+}
+function gatePanels(){
+ for(const post of [12,22])path(c,[[post,-25],[post,25]],"#40382b",3);
+ for(let i=-20;i<=20;i+=5)path(c,[[10,i],[24,i]],"#38352b",1.5);
+ box(-13,-26,24,52,"#372d24");
+ for(let i=-24;i<24;i+=6)box(-10,i,17,5.5,"#916038","#503820");
+ for(const y of [-19,-6,6,19]){
+  box(-12,y-2,21,4,"#45433a");
+  for(const x of [-8,4])ellipse(c,x,y,1.3,1.3,"#bd995a");
+ }
+}
+function standard(torn,fall){
+ c.save();c.translate(0,fall*39);c.rotate(1.48*fall*fall);
  // Flagstaff socket sits on the central ridge.
  ellipse(c,0,-4,11,10,"#263944");ellipse(c,0,-5,8,7,"#ac8c51");
  path(c,[[0,-5],[0,-109]],"#3d3021",5);
  path(c,[[-1,-5],[-1,-109]],"#d3af67",1.7);
  ellipse(c,0,-110,4,4,"#f8dc91");
-}
-function standard(){
- c.save();c.translate(KX,KY-104);c.scale(.77,.77);
+ c.translate(0,-104);c.scale(.77,.77*(1-.64*fall));
  const point=(x,y)=>{
   const t=x/92;
   return [x,y+t*(5*Math.sin(clock*2.7-t*5.5)+5)+1.4*Math.sin(t*8)];
  };
  const edge=[];
  for(let x=2;x<=92;x+=5)edge.push(point(x,0));
- edge.push(point(73,24));
+ if(torn)edge.push(point(50,9),point(75,14),point(44,23),point(61,27),point(31,35),point(76,38),point(54,44));
+ else edge.push(point(73,24));
  for(let x=92;x>=2;x-=5)edge.push(point(x,48));
  poly(c,edge,"#922f25","#612722");
  c.clip();
@@ -924,7 +929,7 @@ function standard(){
 }
 function keep(){
  c.save();c.translate(KX,KY);
- curtainWall();wallFootings();innerCourt();innerDefences();wallSteps();westGate();greatHall();
+ curtainWall();wallFootings();innerCourt();innerDefences();wallSteps();westGate();
  c.restore();
  for(const guard of guards){const {x:a,y:b}=guard;guardBase(a,b);ellipse(c,a,b,21,21,"#656b62");ellipse(c,a,b-3,19,19,"#b6b5a4");ellipse(c,a,b-3,12,12,"#777f73");for(let i=0;i<8;i++){let ang=i*TAU/8;box(a+Math.cos(ang)*16-3,b-3+Math.sin(ang)*16-3,6,6,"#d1cdb9","#777f73");}}
 }
@@ -1237,41 +1242,32 @@ if(active){
    if(!spawn()){spawnTimer=.08;break;}remaining--;spawnTimer+=Math.max(.115,.21-day*.003);
   }
  }
- advance(dt);if(hallHP<=0){defeat();return;}shoot(dt);
+ advance(dt);
+ if(hallHP<=0){Sound.stop();collapse();}
+ destruction.damage(gateHP/gateMax,hallHP/hallMax);
+ if(ended)return;
+ shoot(dt);
 foes=foes.filter(f=>f.hp>0);if(remaining===0&&foes.length===0){active=false;day++;resources.gold+=35;earn+=35;message(day===31?"30 волн отражены · +35 золота. Далее бесконечный режим.":"Волна отражена · +35 золота");}}
 }
 // Cache static masonry at two resolutions. Only the standard moves.
 const castleLayers=new Map();
-function siegeDamage(){
- c.save();c.translate(ENTRY,KY);
- if(!gateHP){
-  // Clear a path through both the timber leaves and the portcullis.
-  box(-14,-23,41,46,"#87765d");
-  for(let i=-21;i<=21;i+=7)path(c,[[-14,i],[27,i]],"#6a5a45",1);
-  for(const sign of [-1,1]){
-   for(let i=0;i<5;i++){
-    c.save();c.translate(-14+i*9,sign*(17+i%3*2));c.rotate(sign*(i-2)*.34);
-    box(-6,-2,13,4,i%2?"#4c3928":"#765030","#30261d");c.restore();
-   }
-   path(c,[[18,sign*23],[20,sign*16],[26,sign*15]],"#39342e",3);
-  }
- }else if(gateHP<=gateMax*.65){
-  poly(c,[[-11,-14],[4,-9],[-6,-4],[10,2],[-7,1],[-1,8],[-11,13]],"#2c2119");
-  path(c,[[-12,-17],[3,-12],[-4,-5],[8,1]],"#d29659",1.6);
-  path(c,[[-10,9],[7,14],[3,19]],"#231d19",3);
+function cachedArt(paint){
+ return q=>{
+  const front=c;
+  try{c=q;paint();}finally{c=front;}
+ };
+}
+const destruction=createDestruction(ENTRY,KX,KY,cachedArt(greatHall),cachedArt(gatePanels),standard);
+let collapsing=false;
+function collapse(){
+ ended=true;active=false;collapsing=true;mode=hover=selected=null;
+ pts.clear();gesture=null;
+ if(!visible(KX,KY,0)||z<.4){
+  focus();
+  Sound.listener(cx,cy,z,W);
  }
- c.translate(KX-ENTRY,0);
- if(hallHP<=hallMax*.65){
-  const rng=rand(170);
-  for(let n=0;n<(hallHP<=hallMax*.25?4:2);n++){
-   const x=[-67,44,74,-29][n],y=[12,-21,15,-18][n];
-   shade(c,x,y,39,26,"#140e0ae8");
-   poly(c,[[x-17,y-5],[x-3,y-11],[x+13,y-5],[x+8,y+7],[x-9,y+10]],"#28241e");
-   for(let i=-1;i<=1;i++)path(c,[[x+9*i,y-10],[x+9*i+4,y+rng()*11]],"#805738",3);
-   for(let i=0;i<12;i++)box(x+rng()*38-19,y+rng()*24-12,4,3,i%2?"#59626a":"#393932");
-  }
- }
- c.restore();
+ $("bottom").hidden=true;
+ message("Ратуша рушится…");
 }
 function fortress(){
  const scale=z>1?2:1;
@@ -1285,8 +1281,7 @@ function fortress(){
   }finally{c=front;}
  }
  c.drawImage(castleLayers.get(scale),KX-400,KY-400,800,800);
- if(gateHP<=gateMax*.65)siegeDamage();
- if(hallHP>0)standard();
+ destruction.draw(c,z);
  for(const guard of guards)if(visible(guard.x,guard.y))unit(guard);
 }
 function horde(){
@@ -1301,10 +1296,30 @@ function horde(){
  }
  c.fillStyle="#83c451";c.fill();
 }
+// The simulation is frozen at defeat. Composite the stopped units once,
+ // leaving the courtyard, falling masonry and weather free to animate.
+let frozenView=null;
+function units(){
+ for(const p of people)if(visible(p.x,p.y))unit(p,false);
+ horde();volley();
+}
+function drawUnits(){
+ if(!ended){units();return;}
+ if(!frozenView||frozenView.cx!==cx||frozenView.cy!==cy||frozenView.z!==z||
+    frozenView.image.width!==cv.width||frozenView.image.height!==cv.height){
+  const image=document.createElement("canvas"),front=c;
+  image.width=cv.width;image.height=cv.height;
+  try{
+   c=image.getContext("2d");c.setTransform(front.getTransform());units();
+  }finally{c=front;}
+  frozenView={image,cx,cy,z};
+ }
+ c.save();c.resetTransform();c.drawImage(frozenView.image,0,0);c.restore();
+}
 function draw(){c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-cx,-cy);landscape();Atmosphere.land(c,cx,cy,z,W,H,paintTree);
 if(selected){ellipse(c,selected.x,selected.y,levels[selected.level-1].range,levels[selected.level-1].range,"#f2d98922");c.strokeStyle="#f2d989";c.lineWidth=1/z;c.stroke();}
 if(visible(KX,KY,398))fortress();for(const b of buildings)if(visible(b.x,b.y))building(b);
-for(const p of people)if(visible(p.x,p.y))unit(p,false);horde();volley();
+drawUnits();
 if(mode&&hover){c.globalAlpha=.6;building({type:mode,x:hover[0],y:hover[1]});c.globalAlpha=1;c.strokeStyle=canBuild(...hover)?"#dce4a8":"#bc7764";c.lineWidth=2;c.strokeRect(hover[0]-19,hover[1]-19,38,38);}c.restore();Atmosphere.sky(c,W,H,D,cx,cy,z);}
 function zoom(n,x=W/2,y=H/2){let a=world(x,y);z=Math.max(minimum(),Math.min(4,n));cx=a[0]-(x-W/2)/z;cy=a[1]-(y-H/2)/z;clamp();}
 let rate=2,accumulator=0;
@@ -1338,12 +1353,15 @@ function frame(t){
  if(!paused&&!ended&&!Menu.active)played+=elapsed;
  const sky=Atmosphere.update(elapsed);
  Sound.mix(sky,riverX(cy),nearestTree,foes,cx,cy,z,W,paused||ended,rate);
+ if((!paused||collapsing)&&destruction.advance(elapsed)&&collapsing){
+  collapsing=false;defeat();
+ }
  tick(elapsed);draw();sync();requestAnimationFrame(frame);
 }
 $("tower").onclick=()=>{selected=null;mode=mode?null:"tower";hover=null;message(mode?"Коснись свободной земли вне дорог.":"Выбери башню для улучшения.");sync();};$("cancel").onclick=()=>{selected=null;mode=null;hover=null;message("Выбери башню для улучшения.");sync();};$("wave").onclick=wave;$("pause").onclick=()=>{paused=!paused;sync();};$("reset").onclick=newGame;$("map").onclick=focus;$("canyon").onclick=()=>{cx=1250;cy=roadY(1250);z=Math.max(.22,Math.min(.75,W/1900));clamp();};$("overview").onclick=()=>{cx=MW/2;cy=MH/2;z=minimum();clamp();};$("plus").onclick=()=>zoom(z*1.22);$("minus").onclick=()=>zoom(z/1.22);
 let pts=new Map(),gesture=null;
 function pos(e){let rect=cv.getBoundingClientRect();return {x:e.clientX-rect.left,y:e.clientY-rect.top};}
-function start(id,p){pts.set(id,p);if(pts.size===1)gesture={x:p.x,y:p.y,moved:false};else if(gesture)gesture.moved=true;}
+function start(id,p){if(ended)return;pts.set(id,p);if(pts.size===1)gesture={x:p.x,y:p.y,moved:false};else if(gesture)gesture.moved=true;}
 function move(id,p){if(!pts.has(id))return;let before=[...pts.values()];pts.set(id,p);let after=[...pts.values()];if(after.length===1){let dx=p.x-before[0].x,dy=p.y-before[0].y;if(gesture&&Math.hypot(p.x-gesture.x,p.y-gesture.y)>7)gesture.moved=true;if(gesture&&gesture.moved){cx-=dx/z;cy-=dy/z;clamp();}if(mode)hover=world(p.x,p.y);}else if(after.length===2){let a=Math.hypot(before[0].x-before[1].x,before[0].y-before[1].y),b=Math.hypot(after[0].x-after[1].x,after[0].y-after[1].y);if(a>5&&b>5){
  const x=(before[0].x+before[1].x)/2,y=(before[0].y+before[1].y)/2;
  zoom(z*b/a,x,y);

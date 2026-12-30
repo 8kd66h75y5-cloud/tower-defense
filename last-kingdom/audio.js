@@ -52,24 +52,49 @@ const Sound=(()=>{
  }
  // Five soft, non-metallic takes per event. Keep the existing spatial
  // buses and channel limits. Each buffer is created only once per session.
- const arrows={release:[],flight:[],hit:[]};
+ const takesByEvent={release:[],flight:[],hit:[],crack:[],splinter:[],masonry:[],collapse:[]};
+ // Short woody fractures and overlapping, progressively smaller stone falls.
+ function fractures(){
+  for(const name of ["crack","splinter","masonry","collapse"]){
+   const stone=name==="masonry"||name==="collapse",final=name==="collapse"||name==="splinter";
+   const length=stone?(final?1.95:.56):(final?.85:.34);
+   const count=stone?(final?46:10):(final?17:5);
+   const b=ctx.createBuffer(1,Math.ceil(24000*length),24000),data=b.getChannelData(0);
+   for(let j=0;j<count;j++){
+    const start=j?Math.floor(b.length*random(0,.82)):0;
+    const hz=random(1,1.9)*(stone?69:185),decay=stone?random(13,36):random(29,93);
+    let mid=0,low=0;
+    for(let i=0;i<24000*6/decay&&i+start<data.length;i++){
+     const t=i/24000,n=Math.random()*2-1;
+     mid+=(stone?.16:.53)*(n-mid);low+=.039*(n-low);
+     const ring=Math.sin(6.283*hz*t*(1-.36*t));
+     const grit=stone?mid*.55+low*1.7:mid*.68+n*.13;
+     data[start+i]+=(grit+ring*(stone?.28:.15))*Math.exp(-t*decay)*Math.min(1,i/19);
+    }
+   }
+   let peak=.001;
+   for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]));
+   for(let i=0;i<data.length;i++)data[i]*=(final?.69:.37)/peak*Math.min(1,(data.length-i)/950);
+   takesByEvent[name].push(b);
+  }
+ }
  function bowSounds(){
   for(let i=0;i<5;i++){
    let fibre=0,air=0,body=0;
    const length=.108+i*.008;
-   arrows.release.push(sample(length,(t,n,low)=>{
+   takesByEvent.release.push(sample(length,(t,n,low)=>{
     fibre+=(.21+.026*i)*(n-fibre);
     const u=t/length;
     const flex=Math.sin(6.283*(203+14*i)*t*(1-2.6*t));
     return (.56*(fibre-low)+.115*flex)*Math.min(1,t/.005)*Math.exp(-4.9*u);
    }));
-   arrows.flight.push(sample(.28,(t,n,low)=>{
+   takesByEvent.flight.push(sample(.28,(t,n,low)=>{
     air+=(.27+.02*i)*(n-air);
     const u=t/.28;
     const breath=.047*Math.sin(6.283*(1380+85*i)*t*(1-.23*u));
     return (.43*(air-low)+breath)*Math.sin(Math.PI*u)**2;
    }));
-   arrows.hit.push(sample(.135+i*.009,(t,n,low)=>{
+   takesByEvent.hit.push(sample(.135+i*.009,(t,n,low)=>{
     body+=(.064+.008*i)*(n-body);
     return (body*.73+low*.42)*Math.min(1,t/.011)*Math.exp(-t*(23+i));
    }));
@@ -107,7 +132,7 @@ const Sound=(()=>{
    });
    // Independent turbulence bands with a slowly varying envelope.
    let lo=0,mid=0;
-   bowSounds();
+   bowSounds();fractures();
    buffers.wind=sample(6,(t,n)=>{
     lo+=.016*(n-lo);mid+=.089*(n-mid);
     return (.8+.13*Math.cos(3.14*t)+.07*Math.sin(5.24*t))*(mid-.8*lo);
@@ -132,9 +157,10 @@ const Sound=(()=>{
   const strength=at?distance(at.x,at.y):1;
   if(strength<.025)return;
   const interval=name==="release"?.085:name==="hit"?.095:name==="flight"?.18:.32;
-  if(!horn&&(voices.size>=7||now-(last[name]??-5)<interval))return;
-  if(horn&&voices.size>=8)return;
-  const takes=arrows[name],clips=takes?null:SoundClips[name],count=takes?.length||clips?.length||3;
+  const damage=name==="crack"||name==="splinter"||name==="masonry"||name==="collapse";
+  if(!horn&&!damage&&(voices.size>=7||now-(last[name]??-5)<interval))return;
+  if(voices.size>=8)return;
+  const takes=takesByEvent[name],clips=takes?null:SoundClips[name],count=takes?.length||clips?.length||3;
   let index=Math.floor(Math.random()*count);
   if(count>1&&index===previous[name])index=(index+1)%count;
   previous[name]=index;
@@ -181,8 +207,9 @@ const Sound=(()=>{
   reply=!reply&&foes.length>1&&Math.random()<.54;
   talkAt=now+(reply?random(1.3,1.9):random(2.4,5.3));
  }
+ function listener(x,y,z,width){cx=x;cy=y;zoom=z;half=width*.5;}
  function mix(w,river,grove,foes,x,y,z,width,paused,rate){
-  cx=x;cy=y;zoom=z;half=width*.5;
+  listener(x,y,z,width);
   if(!ctx||!bank||ctx.state!=="running"||ctx.currentTime<next||!cfg.sound)return;
   const now=ctx.currentTime;next=now+.065;
   for(const v of voices){
@@ -230,5 +257,5 @@ const Sound=(()=>{
   if(document.hidden&&ctx)ctx.suspend().catch(()=>{});
   else if(ctx)unlock();
  });
- return {unlock,volume,play,mix,stop,flight,landed};
+ return {unlock,listener,volume,play,mix,stop,flight,landed};
 })();
