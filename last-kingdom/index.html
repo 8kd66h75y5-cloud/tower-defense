@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.6</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.7</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}#top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;right:10px;pointer-events:none;display:flex;flex-direction:column;gap:6px}#title{letter-spacing:2px;font:700 16px Georgia,serif;text-shadow:0 2px 3px #162015}#title small{font:10px system-ui;letter-spacing:1px;color:#dac69a}#stats{display:flex;gap:5px;flex-wrap:wrap}#stats span,#message{background:#222a22e8;border:1px solid #697055;border-radius:7px;padding:6px 9px;white-space:nowrap}#message{font-size:12px;white-space:normal;align-self:flex-start;max-width:95%}#bottom{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 9px);display:flex;flex-direction:column;gap:6px;pointer-events:none}#bottom>div{display:flex;flex-wrap:wrap;gap:5px}#bottom button{pointer-events:auto;font-size:12px}#build{background:#20281edb;padding:6px;border-radius:10px;align-self:flex-start}#wave{background:#9e7440;border-color:#cdb07b;color:#fff4db}#map{margin-left:auto}#diag{position:absolute;top:45%;left:10%;width:80%;background:#29332b;padding:18px;border:1px solid #969b7f;border-radius:12px;text-align:center}#legend{color:#d5c9ab;font-size:11px;text-shadow:0 1px 3px #151b12;align-self:flex-start;background:#1f281ed4;padding:5px 8px;border-radius:5px}
 #game{height:100dvh}#top,#bottom{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
@@ -10,7 +10,7 @@
 @media(max-height:500px){#top{flex-direction:row;align-items:center}#message{position:absolute;top:34px}#bottom{gap:3px}#title{font-size:12px}#inspect{position:absolute;bottom:46px;left:260px;max-width:48%}}
 </style></head><body>
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
-<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.6</small></div><div id="stats"><span id="gold">Золото 160</span><span id="hp">Замок 100%</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
+<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.7</small></div><div id="stats"><span id="gold">Золото 160</span><span id="hp">Замок 100%</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
 <div id="bottom"><div id="build"><button id="tower"><svg width="20" height="22" viewBox="0 0 24 24"><path stroke="#dfae72" stroke-width="2" fill="none" d="M5 23L8 9H16L19 23M6 22L17 11M18 22L7 11M3 9H21V5H3ZM7 5V1M17 5V1"/></svg>Башня · 45</button><button id="upgrade" hidden></button><button id="cancel" hidden>×</button></div><span id="inspect" hidden></span><div><button id="wave">Начать волну</button><button id="speed" aria-label="Скорость волны">×2</button><button id="pause">Пауза</button><button id="reset">Заново</button><button id="minus">−</button><button id="map">К замку</button><button id="canyon">Каньон</button><button id="overview">Вся карта</button><button id="plus">+</button></div></div>
 <script>
 (function(){"use strict";
@@ -21,17 +21,71 @@ let W=390,H=780,D=1,z=.7,cx=1230,cy=740,clock=0,prev=0,paused=false,mode=null,ho
 function rand(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;};}const r=rand(7341);
 function roadY(x){let t=Math.max(0,Math.min(1,(ROAD_END-x)/(ROAD_END-SPAWN)));return KY+Math.sin(t*TAU*1.65)*276*Math.sin(Math.PI*t)+Math.sin(t*Math.PI)*110;}
 function riverX(y){return 408+96*Math.sin(y*.004)+35*Math.sin(y*.009);}
+// Cubic Hermite curves in world coordinates. Each road advances strictly east.
+function profile(knots,x){
+ let i=0;
+ while(i+2<knots.length&&knots[i+1][0]<x)i++;
+ const a=knots[i],b=knots[i+1],before=knots[i-1]||a,after=knots[i+2]||b;
+ const w=b[0]-a[0],t=Math.max(0,Math.min(1,(x-a[0])/w));
+ const u=a[2]??(b[1]-before[1])/(b[0]-before[0]);
+ const v=b[2]??(after[1]-a[1])/(after[0]-a[0]);
+ return a[1]+(b[1]-a[1])*t*t*(3-2*t)+w*t*(1-t)*((1-t)*u-t*v);
+}
+const center=[[260,KY,0],[530,KY,0],[830,2476],[1120,2518],[1370,2512],
+ [1720,2544],[2100,2638],[2550,2580],[3020,2450],[3480,2508],[3930,2670],
+ [4310,2645],[4880,2434],[5240,2464],[5580,2552],[5940,2530],[ENTRY,KY,0]];
+function mainY(x){return profile(center,x);}
 const trails=[
- [1130,2860,-184],[1730,3820,306],[2700,5120,-440],[3970,5810,355]
+ [[830,mainY(830),-.54],[1040,2377],[1390,2395],[1780,2397],[2140,2368],
+  [2560,2280],[2940,2000],[3320,1915],[3810,2065],[4240,2038],[4610,2116],
+  [4910,2260],[5240,mainY(5240),.9]],
+ [[1370,mainY(1370),.63],[1590,2662],[1910,2820],[2340,2945],[2810,2882],
+  [3160,2924],[3600,3156],[4040,3210],[4460,3036],[4890,3005],
+  [5290,2865],[5580,mainY(5580),-.76]]
 ];
-function trailY(branch,x){
- const [a,b,height]=branch,t=(x-a)/(b-a);
- return roadY(x)+height*Math.sin(Math.PI*t)*(1+.12*Math.sin(3*Math.PI*t));
-}
 function nearTrail(x,y,pad){
- return trails.some(b=>x>=b[0]-pad&&x<=b[1]+pad&&Math.abs(y-trailY(b,x))<pad);
+ return trails.some(b=>x>=b[0][0]-pad&&x<=b[b.length-1][0]+pad&&Math.abs(y-profile(b,x))<pad);
 }
-function occupied(x,y){return nearTrail(x,y,62)|| (x>KX-750&&x<KX+750&&y>KY-680&&y<KY+680)||Math.abs(x-riverX(y))<119||(x<ENTRY&&Math.abs(y-roadY(x))<104)||(x>400&&x<2350&&Math.abs(y-roadY(x))<235);}
+const roads=[center,...trails].map(knots=>{
+ const pts=[],end=knots[knots.length-1][0];
+ for(let x=knots[0][0];x<end;x+=8)pts.push([x,profile(knots,x)]);
+ pts.push([end,profile(knots,end)]);
+ return pts;
+});
+function drawRoads(g,x,y,size,detail){
+ const lines=roads.map(pts=>pts.filter(([u])=>u>=x-110&&u<=x+size+110))
+  .filter(pts=>pts.some(([,v])=>v>=y-100&&v<=y+size+100));
+ if(!lines.length)return;
+ g.save();g.lineCap=g.lineJoin="round";
+ // One stroke per layer across all branches, including the junctions.
+ g.beginPath();
+ for(const pts of lines){
+  g.moveTo(...pts[0]);
+  for(let i=1;i<pts.length;i++)g.lineTo(...pts[i]);
+ }
+ for(const [color,width] of [["#87703d35",105],["#a58a4d66",91],["#b8975b99",79],
+  ["#b69960",67],["#bd9e68",55],["#c1a571",36]]){
+  g.strokeStyle=color;g.lineWidth=width;g.stroke();
+ }
+ if(detail)for(const pts of lines){
+  for(const d of [-1,1]){
+   const rut=pts.map(([u,v])=>[u,v+d*(15+1.6*Math.sin(u*.019))+2*Math.sin(u*.013)]);
+   path(g,rut,"#74512e30",3.5);
+  }
+  for(const [u,v] of pts){
+   if(v<y-90||v>y+size+90)continue;
+   const t=rand(Math.floor(u*17563+v));
+   for(let j=0;j<12;j++)ellipse(g,u+t()*8,v+(t()-.5)*79,1+t()*2.5,.6+t(),j%2?"#674d3038":"#ffeaba51");
+   for(const side of [-1,1]){
+    if(trails.some(b=>Math.abs(b[0][0]-u)<210||Math.abs(b[b.length-1][0]-u)<210))continue;
+    const edge=v+side*(42+6*Math.sin(u*.056)+t()*9);
+    ellipse(g,u,edge,2+t()*6,1+t()*3,t()<.5?"#64723f77":"#c6984c77");
+   }
+  }
+ }
+ g.restore();
+}
+function occupied(x,y){return nearTrail(x,y,72+85*Math.exp(-(((x-2380)/400)**2)))|| (x>KX-750&&x<KX+750&&y>KY-680&&y<KY+680)||Math.abs(x-riverX(y))<119||(x<ENTRY&&Math.abs(y-mainY(x))<104+165*Math.exp(-(((x-4950)/385)**2)))||(x>400&&x<2350&&Math.abs(y-roadY(x))<235);}
 const cliffs=[];
 for(const side of [-1,1]){
  // Irregular spurs follow the banks, leaving a continuous approach to the gate.
@@ -58,8 +112,9 @@ function shade(g,x,y,w,h,color){
  g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore();
 }
 function grove(g,x,y,s,k,rng,detail){
- const palette=[["#344b30","#526a39","#86904d"],["#414d29","#818138","#b2ac57"],["#714826","#b18535","#dab65b"],["#663d27","#a35930","#cd863e"],["#55382a","#8e4431","#b65f3e"]];
- const [dark,mid,light]=palette[k];
+ const palette=[["#344b30","#526a39","#86904d"],["#414d29","#948735","#c1ad59"],["#714826","#b88939","#d9b560"],["#663d27","#a35930","#cd863e"],["#55382a","#8e4431","#b65f3e"]];
+ const [dark,mid,light]=k===1&&s>1.2?["#66552a","#a97e35","#ceb15a"]:
+  k===3&&s<1?["#654128","#925231","#bd7746"]:palette[k];
  const aspect=.68+rng()*.52;
  g.save();g.translate(x,y);g.scale(s,s*aspect);
  if(detail)shade(g,9,13,35,27,"#182311ad");
@@ -84,7 +139,7 @@ function terrain(x,y,size,scale){
  const g=tile.getContext("2d"),detail=scale>=.5;
  g.scale(scale,scale);g.translate(2/scale-x,2/scale-y);
  const pad=2/scale;
- g.fillStyle="#81874e";g.fillRect(x-pad,y-pad,size+pad*2,size+pad*2);
+ g.fillStyle="#8b8b50";g.fillRect(x-pad,y-pad,size+pad*2,size+pad*2);
  // Seed per world cell, including neighbours whose canopy crosses the tile.
  function cells(step,margin,fn){
   for(let j=Math.floor((y-margin)/step);j<=(y+size+margin)/step;j++)
@@ -92,7 +147,7 @@ function terrain(x,y,size,scale){
     fn(i*step,j*step,rand(Math.imul(i,73471)^Math.imul(j,137631)^step));
  }
  cells(400,540,(a,b,t)=>{
-  shade(g,a+t()*400,b+t()*400,510,330,t()<.56?"#405e31b0":"#be984b99");
+  shade(g,a+t()*400,b+t()*400,510,330,t()<.52?"#496332aa":"#c39b4e99");
  });
  if(detail)cells(128,12,(a,b,t)=>{
   for(let i=0;i<145;i++){
@@ -102,29 +157,10 @@ function terrain(x,y,size,scale){
    if(i===3){ellipse(g,u+2,v+2,5,4,"#45452988");ellipse(g,u,v,4,3,"#99917a");}
   }
  });
- const river=[],road=[];
+ const river=[];
  for(let j=Math.floor((y-110)/16)*16;j<=y+size+130;j+=16)river.push([riverX(j),j]);
  for(const [color,width] of [["#505a38",172],["#a9a073",154],["#75948a",138],["#476e6c",121],["#507976",94]])path(g,river,color,width);
- for(let i=Math.max(260,Math.floor((x-140)/10)*10);i<=Math.min(ENTRY,x+size+160);i+=10)road.push([i,roadY(i)]);
- for(const branch of trails){
-  if(x+size+80<branch[0]||x-80>branch[1])continue;
-  const line=[];
-  for(let u=branch[0];u<=branch[1];u+=10)line.push([u,trailY(branch,u)]);
-  for(const [color,width] of [["#82693948",54],["#a4875088",43],["#b39964",30],["#bca26e",19]])path(g,line,color,width);
-  if(detail)for(const [u,v] of line){
-   const t=rand(u*717);
-   for(let j=0;j<7;j++)ellipse(g,u+t()*9,v+t()*44-22,1+t()*2,1.3,j%2?"#674d3044":"#ffeaba55");
-  }
- }
- if(road.length){
-  if(x+size+160>=ENTRY)road.push([ENTRY,KY]);
-  for(const [col,w] of [["#73603755",117],["#89733e88",108],["#aa8854",99],["#bc9d67",87],["#c2a371",66]])path(g,road,col,w);
-  if(detail)for(const d of [-22,22])path(g,road.map(([a,b])=>[a,b+d]),"#93704866",4);
-  for(const [a,b] of road){
-   const t=rand(a*17563);
-   for(let i=0;i<14;i++)ellipse(g,a+t()*10,b+(t()-.5)*108,1+t()*3,1.2,i%2?"#674d3044":"#ffeaba55");
-  }
- }
+ drawRoads(g,x,y,size,detail);
  const crossing=riverX(KY);
  if(x<crossing+300&&x+size>crossing-270&&y<KY+100&&y+size>KY-100){
   const u=crossing-152;
@@ -144,8 +180,8 @@ function terrain(x,y,size,scale){
   for(let i=0;i<density*4;i++){
    const u=a+t()*160,v=b+t()*160,s=.48+t()*1.24;
    if(occupied(u,v))continue;
-   const hue=Math.min(4,Math.floor((k+t())**2*1.35));
-   if(scale<.25)ellipse(g,u,v,25*s,22*s,["#3e572e","#627232","#ad8134","#9d5a30","#864930"][hue]);
+   const hue=Math.min(4,Math.floor((k+t())**2*1.52+.19));
+   if(scale<.25)ellipse(g,u,v,25*s,22*s,["#3e572e","#8c8034","#b18a3d","#9d5a30","#864930"][hue]);
    else grove(g,u,v,s,hue,rand(Math.floor(u*997+v)),detail);
   }
   if(detail&&!occupied(a,b))grove(g,a,b,.32,1,t,true);
@@ -267,7 +303,7 @@ function clearGround(x,y){
 }
 function canBuild(x,y){
  return resources.gold>=levels[0].cost&&clearGround(x,y)&&Math.hypot(x-KX,y-KY)>403&&
- (x>ENTRY+40||Math.abs(y-roadY(x))>87)&&buildings.every(b=>Math.hypot(x-b.x,y-b.y)>(b.type==="tower"?55:70))&&foes.every(f=>Math.hypot(x-f.x,y-f.y)>70);
+ (x>ENTRY+40||Math.abs(y-mainY(x))>87)&&buildings.every(b=>Math.hypot(x-b.x,y-b.y)>(b.type==="tower"?55:70))&&foes.every(f=>Math.hypot(x-f.x,y-f.y)>70);
 }
 $("upgrade").onclick=()=>{
  if(!selected||ended)return;
@@ -300,49 +336,64 @@ function steer(p,angle,speed,dt){
  p.x+=Math.cos(p.dir)*p.speed*dt;p.y+=Math.sin(p.dir)*p.speed*dt;
 }
 function human(p,bow,near,phase){
- const skin="#e6b487",cloth=bow?"#30547b":["#547294","#914f38","#c19b66","#686993"][Math.floor(phase)%4];
+ const cloth=bow?"#365d81":["#527694","#984f39","#b98b50","#657477"][Math.floor(phase)%4];
+ const skin="#e9b888",edge="#362e26",pull=p.pull||0;
  const pace=Math.min(1,(p.speed||0)/35),stride=Math.sin(p.step||0)*pace;
- const pull=p.pull||0,breath=Math.sin(clock*2.7+phase)*.22;
- ellipse(c,2,3,8,5,"#1b281d66");
+ const breath=Math.sin(clock*2.7+phase)*.16;
+ ellipse(c,2,3,8.5,5.6,"#1b281d66");
  c.rotate(p.dir??Math.PI);
- for(const d of [-1,1]){
-  const swing=stride*d,foot=-5.4+swing*5;
-  path(c,[[-1,d*1.6],[-2+swing*2,d*2.4],[foot,d*2.2]],"#453c31",2.5);
-  ellipse(c,foot+.5,d*2.2,2,1.24,"#543521");
-  if(near>.3)path(c,[[foot,d*2.2-1],[foot,d*2.2+1]],"#a77b51",.55);
+ function limb(a,b,width,color){
+  path(c,[a,b],edge,width+1);path(c,[a,b],color,width);
  }
- c.translate(Math.abs(stride)*.65+breath,0);c.rotate(.11*stride);
- poly(c,[[-5,-3],[-1,-3.9],[2,-3.3],[2,3.3],[-1,3.9],[-5,3]],cloth,"#453c31");
  for(const d of [-1,1]){
-  const swing=stride*d;
-  const x=bow?(d===1?7:5-pull*6):1-swing*3.6;
-  const y=bow?(d===1?.4:-.6):d*(4.4+.4*pace);
-  const elbow=[bow?(d===1?4:-1-pull*2):-1.7-swing*2,5*d];
-  path(c,[[0,d*3],elbow,[x,y]],"#392e24",2.9);
-  path(c,[[0,d*3],elbow],cloth,2.4);
-  path(c,[elbow,[x,y]],bow?"#81532e":skin,1.65);
-  ellipse(c,x,y,1.15,1,skin);
+  const foot=bow?[d*3-2,d*4]:[-5.5+stride*d*5,d*2.45];
+  limb([-1,d*1.6],foot,2.1,"#575248");
+  ellipse(c,...foot,2.35,1.52,edge);
+  ellipse(c,foot[0]+.25,foot[1]-.3,1.85,1.09,"#815437");
  }
- c.save();c.globalAlpha*=near;
- path(c,[[-3.3,-3],[-3.3,3]],"#493320",1.3);
- box(-4,-.8,1.5,1.6,"#c19b66");
- path(c,[[-3,-2.8],[1,3]],"#b89267",.85);
- if(bow){
-  path(c,[[-5,3],[-3,-5]],"#604226",2.3);
-  for(let i=0;i<3;i++)path(c,[[-4+i,-4],[-5+i,-7]],"#e2d5b6",.65);
-  path(c,[[4,-8],[6,-5],[7,0],[6,5],[4,8]],"#dcaa6a",1);
-  path(c,[[4,-8],[4-pull*5,0],[4,8]],"#e0ceaa",.38);
-  if(pull)path(c,[[4-pull*5,0],[13-pull*5,0]],"#bc905f",.8);
+ c.translate(Math.abs(stride)*.65+breath,0);
+ c.save();c.rotate(bow?-.67-.12*pull:.11*stride);
+ poly(c,[[-5,-3.6],[-1,-3.2],[1,-4.2],[3,-2.4],[3,2.4],[1,4.2],[-1,3.2],[-5,3.6]],cloth,edge);
+ path(c,[[-3,-3],[-3,3]],"#513320",1.3);
+ path(c,[[-3,-2.6],[1.7,2.8]],"#c7975d",.9);
+ if(near>.15){
+  ellipse(c,-3,0,.85,.85,"#e4be71");
+  path(c,[[-4.5,-2.8],[-4.5,2.8]],"#f7dc9a91",.65);
  }
  c.restore();
- ellipse(c,1.8,0,3.15,2.97,"#392e24");ellipse(c,2.3,0,2.8,2.54,skin);
- ellipse(c,1,0,2.53,2.85,bow?"#768490":phase%2<1?"#704326":"#ac7840");
+ if(bow){
+  limb([-5,2],[-4,-4],2.1,"#75462c");
+  for(let i=0;i<3;i++)path(c,[[-5+i,-4],[-5+i,-6.8]],"#e1d3b3",.65);
+ }
+ const grip=[8.5,.9],nock=[5.3-5.7*pull,.9];
+ for(const d of [-1,1]){
+  const shoulder=bow?[d*2,d*2.6]:[0,d*3];
+  const elbow=bow?(d===1?[5.1,2.4]:[-.6-4*pull,-4.8]):[-1.4-stride*d*2,d*4.85];
+  const hand=bow?(d===1?grip:nock):[1-stride*d*3.5,d*(4.4+.5*pace)];
+  limb(shoulder,elbow,2.35,cloth);
+  limb(elbow,hand,1.6,bow?"#98603a":skin);
+  ellipse(c,...hand,1.18,1.06,skin);
+ }
+ if(bow){
+  const upper=[5.3,-8.6],lower=[5.3,10.4];
+  const arc=[upper,[7.1,-6.2],[8.6,-2.2],grip,[8.6,4],[7.1,8],lower];
+  path(c,arc,"#3d291b",2.05);path(c,arc,"#e0ad68",1.05);
+  path(c,[upper,nock,lower],"#f0e2bf",.48);
+  path(c,[[8.5,-.4],[8.5,2.2]],"#684228",1.6);
+  if(pull)path(c,[nock,[nock[0]+11.2,.9]],"#d2a261",.78);
+ }
+ c.translate(bow?-.15:1.55,bow?-1.35:0);
+ ellipse(c,0,0,3.18,3,edge);ellipse(c,.45,0,2.62,2.5,skin);
+ ellipse(c,-.7,0,2.48,2.7,bow?"#8495a0":phase%2<1?"#704326":"#ac7840");
  if(near){
   c.globalAlpha*=near;
-  for(const d of [-1,1])ellipse(c,4.05,d*1.1,.42,.35,"#201e14");
-  ellipse(c,5,0,.68,.57,skin);
-  path(c,[[-.6,-1.7],[1,-2.1],[2.5,-1.5]],bow?"#c2baa4":"#cf9b6266",.67);
-  if(bow)path(c,[[2.6,-2.5],[3.1,0],[2.6,2.5]],"#4b575c",.7);
+  for(const d of [-1,1])ellipse(c,2.3,d*1.05,.41,.35,"#201e14");
+  ellipse(c,3.3,0,.62,.56,skin);
+  path(c,[[-2,-1.3],[-.7,-2],[.5,-1.85]],bow?"#e0ded1":"#dba673",.7);
+  if(bow){
+   path(c,[[1,-2.55],[1.5,0],[1,2.55]],"#404f5e",.85);
+   path(c,[[-2.8,0],[1.25,0]],"#bbc3bc",.55);
+  }
  }
 }
 function unit(p,enemy=false){
