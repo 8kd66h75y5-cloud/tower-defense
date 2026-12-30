@@ -1,7 +1,7 @@
 "use strict";
 // Static masonry and debris are painted once per stage and resolution.
 // Animation time is in real seconds, independent of the wave speed.
-function createDestruction(gateX,hallX,y,paintHall,paintGate,flag){
+function createDestruction(gateX,hallX,y,paintHall,paintGate,flag,depth,width){
  const cache=new Map(),endTime=2.15;
  const gate={x:gateX,y,stone:false},hall={x:hallX,y,stone:true};
  const clamp=t=>Math.max(0,Math.min(1,t));
@@ -175,7 +175,7 @@ function createDestruction(gateX,hallX,y,paintHall,paintGate,flag){
  }
  function draw(q,z){
   const detail=z>.65;
-  q.save();q.translate(gateX,y);
+  q.save();q.translate(gateX,y);q.save();q.scale(depth,width);
   q.drawImage(layer(false,gate.stage,detail),-48,-48,96,96);
   if(gate.stage===4&&gate.time<.48){
    const u=gate.time/.48;
@@ -186,7 +186,7 @@ function createDestruction(gateX,hallX,y,paintHall,paintGate,flag){
     q.restore();
    }
   }
-  particles(q,gate,z);
+  particles(q,gate,z);q.restore();
   q.translate(hallX-gateX,0);
   const t=hall.time,fall=hall.stage===4;
   q.drawImage(layer(true,hall.stage,detail),-178,-128,356,256);

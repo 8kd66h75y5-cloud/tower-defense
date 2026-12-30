@@ -7,6 +7,16 @@ const Sound=(()=>{
  let ctx,master,effects,ambient,wildlife,bank,pendingHorn=false;
  let padding=0;
  let cx=0,cy=0,zoom=0,half=1,next=0,birdAt=0,insectAt=0,rustleAt=0;
+ const cries=fetch("goblins.wav?v=13").then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+ const cuts=[[0,7631],[7631,8755],[16386,14420],[30806,6424],[37230,6759],[43989,9081],[53070,8308],[61378,13798]];
+ function goblins(decoded){
+  const hz=decoded.sampleRate,pcm=decoded.getChannelData(0);
+  takesByEvent.goblin=cuts.map(([offset,count])=>{
+   const first=Math.round(offset*hz/16000);
+   const b=ctx.createBuffer(1,Math.round(count*hz/16000),hz);
+   b.getChannelData(0).set(pcm.subarray(first,first+b.length));return b;
+  });
+ }
  const bytes=fetch("sounds.mp3?v=11s").then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
  const smooth=(param,v,t=.045)=>param.setTargetAtTime(v,ctx.currentTime,t);
  const random=(a,b)=>a+Math.random()*(b-a);
@@ -127,6 +137,7 @@ const Sound=(()=>{
    wildlife=channel(ambient);
    birdAt=random(1,3);insectAt=random(2,5);
    volume();
+   cries.then(data=>{if(data)ctx.decodeAudioData(data,goblins,()=>{});});
    bytes.then(data=>{
     if(data)ctx.decodeAudioData(data,ready,()=>console.warn("Audio sprite unavailable"));
    });
@@ -152,6 +163,11 @@ const Sound=(()=>{
   if(!ctx||!cfg.sound||document.hidden)return;
   const horn=name==="horn",now=ctx.currentTime;
   if(!bank){if(horn)pendingHorn=true;return;}
+  const creature=name==="goblin"||name==="orc"||name.endsWith("Talk");
+  if(creature){
+   let count=0;
+   for(const v of voices)if(v.creature&&++count>=3)return;
+  }
   const nature=name==="birds"||name==="cricket",weather=name==="thunder";
   if(!(nature||weather?cfg.ambient:cfg.effects)||!cfg.master)return;
   const strength=at?distance(at.x,at.y):1;
@@ -164,7 +180,7 @@ const Sound=(()=>{
   let index=Math.floor(Math.random()*count);
   if(count>1&&index===previous[name])index=(index+1)%count;
   previous[name]=index;
-  const [offset,len,gain]=clips?clips[index]:[0,takes?.[index].duration,name==="flight"?.29:name==="release"?.64:1];
+  const [offset,len,gain]=clips?clips[index]:[0,takes?.[index].duration,name==="flight"?.29:name==="release"?.64:name==="goblin"?.32:1];
   const src=ctx.createBufferSource(),bus=spatial(nature?wildlife:weather?ambient:effects);
   src.buffer=takes?takes[index]:clips?bank:buffers["cricket"+index];
   src.playbackRate.value=duration?len/duration:horn?1:random(.91,1.08);
@@ -172,7 +188,7 @@ const Sound=(()=>{
   bus.gain.gain.value=base*strength;
   if(bus.p&&at)bus.p.pan.value=pan(at.x);
   src.connect(bus.gain);
-  const voice={src,bus,base,at,name};
+  const voice={src,bus,base,at,name,creature};
   voices.add(voice);last[name]=now;
   src.onended=()=>{voices.delete(voice);src.disconnect();bus.gain.disconnect();bus.p?.disconnect();};
   if(clips)src.start(0,offset+padding,len);else src.start();
@@ -183,6 +199,10 @@ const Sound=(()=>{
   if(!play("release",{x:a.x,y:a.y}))return;
   const length=a.duration/rate;
   if(length>.075)a.sound=play("flight",a,length);
+ }
+ function speed(rate){
+  for(const v of voices)if(v.name==="flight"&&v.at.sound===v)
+   v.src.playbackRate.value=.28*rate/v.at.duration;
  }
  function landed(a){
   if(a.sound){a.sound.src.stop();a.sound=null;}
@@ -217,6 +237,7 @@ const Sound=(()=>{
    const pos=v.at;
    let x=pos.x,y=pos.y;
    if(v.name==="flight"){
+    if(pos.sound!==v)continue;
     const u=pos.t/pos.duration;
     x+=pos.dx*u;y+=pos.dy*u-pos.arc*u*(1-u);
     v.src.playbackRate.value=.28*rate/pos.duration;
@@ -257,5 +278,5 @@ const Sound=(()=>{
   if(document.hidden&&ctx)ctx.suspend().catch(()=>{});
   else if(ctx)unlock();
  });
- return {unlock,listener,volume,play,mix,stop,flight,landed};
+ return {speed,unlock,listener,volume,play,mix,stop,flight,landed};
 })();
