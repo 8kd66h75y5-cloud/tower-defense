@@ -1,18 +1,15 @@
 "use strict";
-// Original procedural sound effects. Generate short PCM buffers once, on a gesture.
+// Original Sound recordings and custom foley. Entries are [offset, duration, gain]
+// in one mono audio sprite, with silent guards between adjacent recordings.
+const SoundClips={"horn":[[0.1,2.84,0.58]],"river":[[3.04,6.5,0.75]],"leaves":[[9.64,5.5,0.9]],"rain":[[15.24,6.5,0.82]],"thunder":[[21.84,4.56,0.68]],"birds":[[26.5,1.8,0.19],[28.4,1.97221,0.19],[30.47221,1.33333,0.19],[31.90554,0.95121,0.19]],"release":[[32.95675,0.18,0.39],[33.92675,0.18,0.39],[34.89675,0.18,0.39]],"hit":[[33.23675,0.21,0.34],[34.20675,0.21,0.34],[35.17675,0.21,0.34]],"flight":[[33.54675,0.28,0.13],[34.51675,0.28,0.13],[35.48675,0.28,0.13]],"goblinTalk":[[35.86675,0.39521,0.245],[36.36196,0.37888,0.245],[36.84083,0.30283,0.245],[37.24367,0.75904,0.245],[38.10271,0.13192,0.245],[38.33463,0.34704,0.245],[45.49392,0.96,0.23]],"goblin":[[38.78167,0.269,0.32],[39.15067,0.269,0.32]],"orcTalk":[[39.51967,0.3805,0.245],[40.00017,0.62067,0.245],[40.72083,0.42079,0.245],[41.24162,0.90354,0.245],[42.24517,0.25183,0.245],[42.597,0.56225,0.245],[44.22725,1.16667,0.23]],"orc":[[43.25925,0.384,0.32],[43.74325,0.384,0.32]]};
 const Sound=(()=>{
- const cfg=Settings.values,voices=new Set(),buffers={},beds={};
- let ctx,master,effects,ambient,wildlife,noise,failed=false;
- const last={};
+ const cfg=Settings.values,voices=new Set(),buffers={},beds={},last={},previous={};
+ let ctx,master,effects,ambient,wildlife,bank,pendingHorn=false;
+ let padding=0;
+ let cx=0,cy=0,zoom=0,half=1,next=0,birdAt=0,insectAt=0,rustleAt=0;
+ const bytes=fetch("sounds.mp3?v=11s").then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
  const smooth=(param,v,t=.045)=>param.setTargetAtTime(v,ctx.currentTime,t);
- function channel(out){
-  const g=ctx.createGain();g.gain.value=0;g.connect(out);return g;
- }
- function volume(){
-  if(!ctx)return;
-  smooth(master.gain,cfg.sound&&!document.hidden?cfg.master/100:0);
-  smooth(effects.gain,cfg.effects/100);smooth(ambient.gain,cfg.ambient/100);
- }
+ const random=(a,b)=>a+Math.random()*(b-a);
  function sample(length,fn){
   const hz=24000,b=ctx.createBuffer(1,Math.ceil(hz*length),hz),a=b.getChannelData(0);
   let low=0;
@@ -23,116 +20,183 @@ const Sound=(()=>{
   }
   return b;
  }
- function bed(name,frequency,type,offset){
-  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=channel(ambient);
-  src.buffer=noise;src.loop=true;filter.type=type;filter.frequency.value=frequency;filter.Q.value=.55;
-  src.connect(filter);filter.connect(g);src.start(0,offset);beds[name]={gain:g.gain,source:src,level:1};
+ function channel(out){
+  const g=ctx.createGain();g.gain.value=0;g.connect(out);return g;
+ }
+ function volume(){
+  if(!ctx)return;
+  smooth(master.gain,cfg.sound&&!document.hidden?cfg.master/100:0);
+  smooth(effects.gain,cfg.effects/100);smooth(ambient.gain,cfg.ambient/100);
+ }
+ function spatial(out){
+  const p=ctx.createStereoPanner?.();
+  if(p)p.connect(out);
+  return {gain:channel(p||out),p};
+ }
+ function level(bus,v,pan,t){
+  smooth(bus.gain.gain,v,t);
+  if(bus.p)smooth(bus.p.pan,pan,Math.min(.15,t));
+ }
+ function pan(x){return .78*Math.tanh((x-cx)*zoom/half);}
+ function distance(x,y){
+  const d=Math.hypot(x-cx,y-cy);
+  const reach=Math.min(1050,240+half/Math.max(.2,zoom));
+  const u=Math.min(1,d/reach);
+  return (1-u*u*(3-2*u))*Math.min(1,zoom*1.65)**1.65;
+ }
+ function bed(name,buffer,offset,duration){
+  const b=beds[name]=spatial(ambient);
+  const src=b.source=ctx.createBufferSource();
+  src.buffer=buffer;src.loop=true;src.loopStart=offset;src.loopEnd=offset+duration;
+  src.connect(b.gain);src.start(0,offset);b.level=1;
+ }
+ function ready(decoded){
+  bank=decoded;
+  // Measure decoder delay against the first sharp bow attack, preceded
+  // by a silent guard. Keep the horn's gradual breath intact.
+  const pcm=decoded.getChannelData(0),hz=decoded.sampleRate;
+  const anchor=SoundClips.release[0][0];
+  let i=Math.floor((anchor-.015)*hz);
+  while(i<(anchor+.075)*hz&&Math.abs(pcm[i])<.025)i++;
+  padding=Math.max(0,Math.min(.06,i/hz-anchor-.0005));
+  for(const name of ["river","leaves","rain"]){
+   const [start,len]=SoundClips[name][0];
+   bed(name,bank,start+padding,len);
+  }
+  if(pendingHorn){pendingHorn=false;play("horn");}
  }
  function unlock(){
-  if(failed||!cfg.sound)return;
-  try{
-   if(!ctx){
-    const Context=window.AudioContext||window.webkitAudioContext;
-    if(!Context)return;
-    ctx=new Context();
-    const limiter=ctx.createDynamicsCompressor();
-    limiter.threshold.value=-16;limiter.ratio.value=5;limiter.connect(ctx.destination);
-    master=channel(limiter);effects=channel(master);ambient=channel(master);
-    wildlife=channel(ambient);birdAt=ctx.currentTime+1+Math.random()*2;insectAt=ctx.currentTime+3+Math.random()*3;
-    noise=sample(3.7,(_,n)=>n);
-    bed("wind",270,"lowpass",0);bed("river",780,"lowpass",.8);
-    bed("leaves",2900,"bandpass",1.6);bed("rain",4900,"highpass",2.5);
-    buffers.release=sample(.21,(t,n)=>.26*Math.exp(-t*36)*Math.sin(1600*t-2200*t*t)+.12*n*Math.exp(-t*16));
-    buffers.hit=sample(.17,(t,n,l)=>(.32*Math.sin(730*t)+l+.08*n)*Math.exp(-t*32));
-    for(const kind of ["goblin","orc"]){
-     const f=kind==="orc"?680:1230;
-     buffers[kind]=sample(.33,(t,n,l)=>{
-      const p=f*t*(1-.82*t)+.65*Math.sin(82*t);
-      return (.18*Math.sin(p)+.1*Math.sin(2.07*p)+.19*l)*Math.sin(9.52*t)**2;
-     });
-    }
-    buffers.horn=sample(2,(t,n,l)=>{
-     const p=2*Math.PI*121*t-2.8*(1-Math.exp(-22*t))+.08*Math.sin(24*t);
-     return (.26*Math.sin(p)+.14*Math.sin(2*p)+.07*Math.sin(3*p)+.032*Math.sin(4*p)+.04*l)*
-      (1-Math.exp(-14*t))*Math.exp(-Math.max(0,t-.86)*3.3);
+  if(!cfg.sound)return;
+  const Context=window.AudioContext||window.webkitAudioContext;
+  if(!Context)return;
+  if(!ctx){
+   try{ctx=new Context();}catch{return;}
+   const limiter=ctx.createDynamicsCompressor();
+   limiter.threshold.value=-16;limiter.ratio.value=5;limiter.connect(ctx.destination);
+   master=channel(limiter);effects=channel(master);ambient=channel(master);
+   wildlife=channel(ambient);
+   birdAt=random(1,3);insectAt=random(2,5);
+   volume();
+   bytes.then(data=>{
+    if(data)ctx.decodeAudioData(data,ready,()=>console.warn("Audio sprite unavailable"));
+   });
+   // Independent turbulence bands with a slowly varying envelope.
+   let lo=0,mid=0;
+   buffers.wind=sample(6,(t,n)=>{
+    lo+=.016*(n-lo);mid+=.089*(n-mid);
+    return (.8+.13*Math.cos(3.14*t)+.07*Math.sin(5.24*t))*(mid-.8*lo);
+   });
+   bed("wind",buffers.wind,0,6);
+   for(let i=0;i<3;i++){
+    const f=3810+i*273;
+    buffers["cricket"+i]=sample(.58+i*.105,(t,n)=>{
+     const u=t%.106;
+     return u>.057?0:.05*Math.sin(Math.PI*u/.057)**2*(Math.sin(6.283*f*t)+.13*n);
     });
-    buffers.thunder=sample(4,(t,n,l)=>l*(.45+.35*Math.sin(6*t)**2)*Math.min(1,t*5)*Math.exp(-.65*t));
-    volume();
-   }
-   if(ctx.state!=="running")ctx.resume().catch(()=>{});
-  }catch{failed=true;ctx=null;}
- }
- function play(name){
-  if(!ctx||ctx.state!=="running"||!cfg.sound||document.hidden)return;
-  const signal=name==="horn",now=ctx.currentTime;
-  if(!signal&&(voices.size>=7||now-(last[name]??-1)<(name==="release"?.075:.1)))return;
-  if(voices.size>=8)return;
-  const animal=fauna.includes(name);
-  if(animal&&(!cfg.ambient||!cfg.master||voices.size>=4))return;
-  const src=ctx.createBufferSource();src.buffer=animal?call(name):buffers[name];
-  if(!signal)src.playbackRate.value=.93+Math.random()*.14;
-  src.connect(animal?wildlife:name==="thunder"?ambient:effects);
-  voices.add(src);last[name]=now;
-  src.onended=()=>{voices.delete(src);src.disconnect();};
-  src.start();
- }
- // Short original calls with independent timing, pitch glides and pauses.
- // Generate only the next call, never a repeating wildlife track.
- const fauna=["warbler","finch","thrush","cricket"];
- let birdAt=0,insectAt=0,rustleAt=0,previous=-1;
- function call(name){
-  const insect=name==="cricket",kind=fauna.indexOf(name);
-  const duration=insect?.058:[.097,.069,.17][kind]*(.84+Math.random()*.32);
-  const pause=insect?.041:.04+Math.random()*.11;
-  const count=insect?4+Math.floor(Math.random()*7):2+Math.floor(Math.random()*3);
-  const chirps=Array.from({length:count},()=>.89+Math.random()*.22);
-  const frequency=[2160,3370,1560,4210][kind]*(.9+Math.random()*.2);
-  const period=duration+pause;
-  return sample(count*period,(t,n)=>{
-   const i=Math.floor(t/period),u=(t-i*period)/duration;
-   if(u>=1||i>=count)return 0;
-   const glide=insect?1:kind===0?1+.33*u-.29*u*u:kind===1?1-.19*u:1+.16*u;
-   const phase=2*Math.PI*frequency*duration*u*glide*chirps[i]+.16*Math.sin(35*u);
-   const env=Math.sin(Math.PI*u)**2;
-   return env*(insect?.035*(Math.sin(phase)+.19*n):.103*(Math.sin(phase)+.14*Math.sin(2*phase)));
-  });
- }
- function nature(w,river){
-  const now=ctx.currentTime;
-  smooth(wildlife.gain,w.wildlife, .4);
-  if(now>=rustleAt){
-   rustleAt=now+1.3+Math.random()*4.7;
-   for(const name of ["leaves","river","wind"]){
-    const bed=beds[name];
-    bed.level=.6+Math.random()*.7;
-    smooth(bed.source.playbackRate,.82+Math.random()*.36,.8);
    }
   }
-  if(now>=birdAt){
-   birdAt=now+3.4+Math.random()*8.8;
-   if(w.wildlife>.08){
-    previous=(previous+1+Math.floor(Math.random()*2))%3;
-    play(fauna[previous]);
+  if(ctx.state!=="running")ctx.resume().catch(()=>{});
+ }
+ function play(name,at=null,duration=0){
+  if(!ctx||!cfg.sound||document.hidden)return;
+  const horn=name==="horn",now=ctx.currentTime;
+  if(!bank){if(horn)pendingHorn=true;return;}
+  const nature=name==="birds"||name==="cricket",weather=name==="thunder";
+  if(!(nature||weather?cfg.ambient:cfg.effects)||!cfg.master)return;
+  const strength=at?distance(at.x,at.y):1;
+  if(strength<.025)return;
+  const interval=name==="release"?.085:name==="hit"?.095:name==="flight"?.18:.32;
+  if(!horn&&(voices.size>=7||now-(last[name]??-5)<interval))return;
+  if(horn&&voices.size>=8)return;
+  const clips=SoundClips[name],count=clips?.length||3;
+  let index=Math.floor(Math.random()*count);
+  if(count>1&&index===previous[name])index=(index+1)%count;
+  previous[name]=index;
+  const [offset,len,gain]=clips?clips[index]:[0,0,1];
+  const src=ctx.createBufferSource(),bus=spatial(nature?wildlife:weather?ambient:effects);
+  src.buffer=clips?bank:buffers["cricket"+index];
+  src.playbackRate.value=duration?len/duration:horn?1:random(.91,1.08);
+  const base=gain*(horn?1:random(.74,1));
+  bus.gain.gain.value=base*strength;
+  if(bus.p&&at)bus.p.pan.value=pan(at.x);
+  src.connect(bus.gain);
+  const voice={src,bus,base,at,name};
+  voices.add(voice);last[name]=now;
+  src.onended=()=>{voices.delete(voice);src.disconnect();bus.gain.disconnect();bus.p?.disconnect();};
+  if(clips)src.start(0,offset+padding,len);else src.start();
+  return voice;
+ }
+ function flight(a,rate){
+  if(!bank||!cfg.sound||distance(a.x,a.y)<.025)return;
+  if(!play("release",{x:a.x,y:a.y}))return;
+  const length=a.duration/rate;
+  if(length>.075)a.sound=play("flight",a,length);
+ }
+ function landed(a){
+  if(a.sound){a.sound.src.stop();a.sound=null;}
+  if(bank&&cfg.sound&&distance(a.x+a.dx,a.y+a.dy)>=.025)play("hit",{x:a.x+a.dx,y:a.y+a.dy});
+ }
+ // One conversation for the whole horde. Pick a nearby speaker, then
+ // sometimes answer from a different group, without a timer per enemy.
+ let talkAt=0,reply=false,speaker=null;
+ function chatter(foes,now){
+  if(now<talkAt||zoom<.16||!foes.length||!cfg.effects)return;
+  let chosen=null,best=0;
+  for(let i=0;i<foes.length;i++){
+   const f=foes[i];
+   if(f.hp<=0||f===speaker&&reply)continue;
+   const weight=distance(f.x,f.y)*(f.kind==="orc"?.72:1)*random(.45,1);
+   if(weight>best){best=weight;chosen=f;}
+  }
+  if(best<.04){talkAt=now+.25;return;}
+  const voice=play(chosen.kind+"Talk",chosen);
+  if(!voice){talkAt=now+.28;return;}
+  speaker=chosen;
+  reply=!reply&&foes.length>1&&Math.random()<.54;
+  talkAt=now+(reply?random(1.3,1.9):random(2.4,5.3));
+ }
+ function mix(w,river,grove,foes,x,y,z,width,paused,rate){
+  cx=x;cy=y;zoom=z;half=width*.5;
+  if(!ctx||!bank||ctx.state!=="running"||ctx.currentTime<next||!cfg.sound)return;
+  const now=ctx.currentTime;next=now+.065;
+  for(const v of voices){
+   if(!v.at)continue;
+   const pos=v.at;
+   let x=pos.x,y=pos.y;
+   if(v.name==="flight"){
+    const u=pos.t/pos.duration;
+    x+=pos.dx*u;y+=pos.dy*u-pos.arc*u*(1-u);
+    v.src.playbackRate.value=.28*rate/pos.duration;
    }
+   level(v.bus,v.base*distance(x,y),pan(x),.055);
+  }
+  if(!paused)chatter(foes,now);
+  const tree=zoom>.1?grove():null,forest=tree?distance(tree.x,tree.y):0;
+  if(now>=rustleAt){
+   rustleAt=now+random(1.5,5);
+   for(const name in beds){
+    const bed=beds[name];bed.level=random(.78,1.17);
+    smooth(bed.source.playbackRate,random(.9,1.09),.8);
+   }
+  }
+  const life=w.wildlife;
+  smooth(wildlife.gain,life,.42);
+  if(now>=birdAt){
+   birdAt=now+random(3.6,9.1)/Math.max(.5,life);
+   if(life>.12&&forest>.03)play("birds",tree);
   }
   if(now>=insectAt){
-   insectAt=now+2.6+Math.random()*6.2;
-   if(w.wildlife>.08)play("cricket");
+   insectAt=now+random(3,7)/Math.max(.5,life);
+   if(life>.15&&forest>.03)play("cricket",tree);
   }
-  smooth(beds.wind.gain,(.11+.35*w.wind)*beds.wind.level,.85);
-  smooth(beds.river.gain,.34*river*beds.river.level,.65);
-  smooth(beds.leaves.gain,(.013+.055*w.wind)*beds.leaves.level,.6);
-  smooth(beds.rain.gain,.13*w.rain,.4);
- }
- let next=0;
- function mix(w,river){
-  if(!ctx||ctx.state!=="running"||ctx.currentTime<next)return;
-  next=ctx.currentTime+.12;
-  nature(w,river);
+  level(beds.wind,(.082+.34*w.gust)*beds.wind.level,0,.7);
+  level(beds.river,.53*distance(river,cy)*beds.river.level,pan(river),.32);
+  level(beds.leaves,forest*(.21+.53*w.gust+.2*w.rain)*beds.leaves.level,tree?pan(tree.x):0,.35);
+  level(beds.rain,.66*w.rain*beds.rain.level,0,.4);
  }
  function stop(){
-  for(const src of voices)src.stop();
-  voices.clear();
+  for(const v of voices)v.src.stop();
+  voices.clear();pendingHorn=reply=false;speaker=null;talkAt=0;
  }
  for(const type of ["click","touchend","keydown"])document.addEventListener(type,unlock,true);
  document.addEventListener("visibilitychange",()=>{
@@ -140,5 +204,5 @@ const Sound=(()=>{
   if(document.hidden&&ctx)ctx.suspend().catch(()=>{});
   else if(ctx)unlock();
  });
- return {unlock,volume,play,mix,stop};
+ return {unlock,volume,play,mix,stop,flight,landed};
 })();

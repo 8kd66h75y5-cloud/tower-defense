@@ -32,14 +32,14 @@ const Atmosphere=(()=>{
  let sway=0;
  function beginView(amount){trees.length=0;sway=amount;}
  function addTree(tree){trees.push(tree);}
- function update(dt,river){
+ function update(dt){
   weather=Weather.advance(dt);
   const w=weather,t=w.time;
   w.gust=w.wind*(.74+.18*Math.sin(t*1.6)+.08*Math.sin(t*3.1));
   drift+=dt*(34+w.gust*245);
   breeze+=dt*(11+78*w.gust);
   cloudX+=dt*(12+23*w.gust);
-  Sound.mix({wind:w.gust,rain:w.rain,wildlife:w.wildlife},river);
+  return w;
  }
  function layer(c,image,opacity,x,y,left,top,right,bottom){
   if(opacity<.002)return;

@@ -31,9 +31,9 @@
 </section>
 <div id="curtain"></div>
 <script src="settings.js?v=8"></script>
-<script src="audio.js?v=10"></script>
+<script src="audio.js?v=11s"></script>
 <script src="weather.js?v=10"></script>
-<script src="atmosphere.js?v=11"></script>
+<script src="atmosphere.js?v=11s"></script>
 <script src="menu.js?v=8"></script>
 <script>
 (function(){"use strict";
@@ -1092,13 +1092,13 @@ function shoot(dt){
     const duration=.09+Math.hypot(f.x-x,f.y-y)/880;
     const endX=Math.min((cols-1)*20,f.x+f.vx*duration);
     const endY=f.y+f.vy*duration;
-    Sound.play("release");
     const a=spareArrows.pop()||{};
     // Match the drawn grip in the archer's local coordinate frame.
     a.x=x-.9*Math.sin(b.aim);a.y=y+.9*Math.cos(b.aim);
     a.dx=endX-a.x;a.dy=endY-a.y;
     a.arc=Math.min(96,Math.hypot(a.dx,a.dy)*.42,Math.abs(a.dx)*1.25+Math.abs(a.dy)*.65);
     a.f=f;a.damage=b.shot;a.t=0;a.duration=duration;
+    Sound.flight(a,rate);
     arrows.push(a);
     b.target=null;b.pull=0;b.dir=b.aim;
    }
@@ -1117,8 +1117,8 @@ function shoot(dt){
  for(let i=arrows.length-1;i>=0;i--){
   const a=arrows[i];a.t+=dt;
   if(a.t<a.duration)continue;
-  const f=a.f;f.reserved-=a.damage;Sound.play("hit");
-  if(f.hp>0&&(f.hp-=a.damage)<=0){Sound.play(f.kind);resources.gold+=2;cleared++;}
+  const f=a.f;f.reserved-=a.damage;Sound.landed(a);
+  if(f.hp>0&&(f.hp-=a.damage)<=0){Sound.play(f.kind,f);resources.gold+=2;cleared++;}
   const last=arrows.pop();
   if(i<arrows.length)arrows[i]=last;
   a.f=null;if(spareArrows.length<256)spareArrows.push(a);
@@ -1226,11 +1226,26 @@ function tick(elapsed){
   update(interval);accumulator-=interval;
  }
 }
+// Use only existing forest blocks. Audio never generates terrain.
+function nearestTree(){
+ const i=Math.floor(cx/blockSize),j=Math.floor(cy/blockSize);
+ let best=Infinity,chosen=null;
+ for(let v=j-1;v<=j+1;v++)for(let u=i-1;u<=i+1;u++){
+  const block=forestCache.get(u+65536*v);
+  if(!block)continue;
+  for(const tree of block.trees){
+   if(tree.s<.9)continue;
+   const d=(tree.x-cx)**2+(tree.y-cy)**2;
+   if(d<best){best=d;chosen=tree;}
+  }
+ }
+ return chosen;
+}
 function frame(t){
  const elapsed=prev?Math.min(.15,Math.max(0,(t-prev)/1000)):0;
  prev=t;
- const distance=Math.max(0,Math.abs(cx-riverX(cy))-W/(2*z));
- Atmosphere.update(elapsed,Math.max(0,1-distance/950)*Math.min(1,z*3));
+ const sky=Atmosphere.update(elapsed);
+ Sound.mix(sky,riverX(cy),nearestTree,foes,cx,cy,z,W,paused,rate);
  tick(elapsed);draw();sync();requestAnimationFrame(frame);
 }
 $("tower").onclick=()=>{selected=null;mode=mode?null:"tower";hover=null;message(mode?"Коснись свободной земли вне дорог.":"Выбери башню для улучшения.");sync();};$("cancel").onclick=()=>{selected=null;mode=null;hover=null;message("Выбери башню для улучшения.");sync();};$("wave").onclick=wave;$("pause").onclick=()=>{paused=!paused;sync();};$("reset").onclick=newGame;$("map").onclick=focus;$("canyon").onclick=()=>{cx=1250;cy=roadY(1250);z=Math.max(.22,Math.min(.75,W/1900));clamp();};$("overview").onclick=()=>{cx=MW/2;cy=MH/2;z=minimum();clamp();};$("plus").onclick=()=>zoom(z*1.22);$("minus").onclick=()=>zoom(z/1.22);
