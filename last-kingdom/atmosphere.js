@@ -60,8 +60,8 @@ const Atmosphere=(()=>{
   c.save();
   // Local sunlight touches terrain and foliage only, below the gameplay layer.
   layer(c,sun,.24*w.sun,920+cloudX*.21,-280,left,top,right,bottom);
-  layer(c,shadows,.12+.17*w.cloud,cloudX,t*4,left,top,right,bottom);
-  layer(c,shadows,.21*Math.max(0,w.cloud-.27),-1360+cloudX*.72,1580+t*6,left,top,right,bottom);
+  if(cfg.shadows!==false)layer(c,shadows,.12+.17*w.cloud,cloudX,t*4,left,top,right,bottom);
+  if(cfg.shadows!==false)layer(c,shadows,.21*Math.max(0,w.cloud-.27),-1360+cloudX*.72,1580+t*6,left,top,right,bottom);
   c.restore();
  }
  // Each stratum is a moving lattice. Camera changes only the visible cell

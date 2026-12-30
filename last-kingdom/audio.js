@@ -278,5 +278,6 @@ const Sound=(()=>{
   if(document.hidden&&ctx)ctx.suspend().catch(()=>{});
   else if(ctx)unlock();
  });
- return {speed,unlock,listener,volume,play,mix,stop,flight,landed};
+ function suspend(){if(ctx)ctx.suspend().catch(()=>{});}
+ return {suspend,speed,unlock,listener,volume,play,mix,stop,flight,landed};
 })();

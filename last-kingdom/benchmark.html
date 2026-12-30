@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111916">
+<title>LAST KINGDOM · Mobile Performance Lab v0.0.15.1</title>
+<link rel="stylesheet" href="benchmark.css?v=151">
+</head>
+<body>
+<header>
+ <svg class="crest" viewBox="0 0 42 46" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5l17-3 17 3v20Q36 36 21 43 6 36 4 25Z"/><path fill="currentColor" stroke="none" d="M11 12h4v4h4v-4h4v4h4v-4h4v8l-3 2 2 10H12l2-10-3-2Z"/><path stroke="#121b17" stroke-width="4" d="M21 33v-7"/></svg>
+ <div><h1>LAST KINGDOM</h1><p>Mobile Performance Lab</p></div>
+ <span class="version">v0.0.15.1</span>
+ <a href="./" target="_top">К игре</a>
+</header>
+<main>
+ <section class="view">
+  <iframe id="labWorld" title="Игровая сцена" allow="autoplay"></iframe>
+  <div id="status" role="status">Загрузка карты…</div>
+  <button id="resume" hidden>К диагностике</button>
+  <div class="camera">
+   <button id="center" aria-label="Центрировать сцену" title="Центрировать"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="6"/><path d="M10 0v6m0 8v6M0 10h6m8 0h6"/></svg></button>
+   <button id="less" aria-label="Отдалить">−</button><output id="zoom">—</output><button id="more" aria-label="Приблизить">+</button>
+  </div>
+  <div class="track"><div id="progress"></div></div>
+ </section>
+ <section class="metrics" aria-label="Диагностика">
+  <div class="primary">
+   <div><small>Средний FPS</small><strong id="fps">—</strong></div>
+   <div><small>1% Low FPS</small><strong id="low">—</strong></div>
+   <canvas id="chart" width="600" height="96" aria-label="История среднего FPS"></canvas>
+  </div>
+  <div class="readings">
+   <div><small>Кадр</small><b id="frame">—</b> мс</div>
+   <div><small>p95</small><b id="p95">—</b> мс</div>
+   <div><small>Логика</small><b id="logic">—</b> мс</div>
+   <div><small>Отрисовка</small><b id="draw">—</b> мс</div>
+  </div>
+  <div class="split"><span>Орда <b id="horde">—</b> мс</span><span>Люди <b id="humans">—</b> мс</span><span>Темп <b id="actual">—</b></span></div>
+ </section>
+ <aside>
+  <div class="controls">
+   <h2>Параметры сцены</h2>
+   <fieldset id="config" disabled>
+    <label class="scenario">Сценарий<select id="scene">
+     <option value="march">Движение орды</option><option value="dense">Плотная толпа</option><option value="siege" selected>Осада крепости</option>
+    </select></label>
+    <div class="pair">
+     <label>Персонажи<select id="count"><option>100</option><option>250</option><option selected>456</option><option>600</option><option>800</option><option>1000</option><option>1500</option><option>2000</option><option>3000</option><option>5000</option></select></label>
+     <div>Скорость<div class="segments" role="group" aria-label="Скорость"><button aria-pressed="true">×1</button><button aria-pressed="false">×2</button><button aria-pressed="false">×3</button></div></div>
+    </div>
+    <div class="toggles">
+     <label>Погода<input type="checkbox" id="weather" checked></label>
+     <label>Тени<input type="checkbox" id="shadows" checked></label>
+     <label>Звук<input type="checkbox" id="sound"></label>
+    </div>
+   </fieldset>
+   <div class="population"><span>Активны <b id="active">—</b></span><span>Видимы <b id="visible">—</b></span></div>
+   <p class="note">Счётчики относятся к орде. Перетаскивайте карту, меняйте масштаб колесом или двумя пальцами.</p>
+  </div>
+  <div class="actions">
+   <button id="run" disabled>Тест на 30 секунд</button>
+   <button id="copy" disabled>Копировать отчёт</button>
+  </div>
+ </aside>
+</main>
+<dialog id="manual"><h2>Отчёт</h2><p>Выделите текст и скопируйте его.</p><textarea id="text" readonly></textarea><button id="close">Закрыть</button></dialog>
+<script src="benchmark.js?v=151"></script>
+</body></html>

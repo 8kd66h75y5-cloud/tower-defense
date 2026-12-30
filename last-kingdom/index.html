@@ -55,11 +55,11 @@
 </dialog>
 <div id="curtain"></div>
 <script src="settings.js?v=8"></script>
-<script src="audio.js?v=13"></script>
+<script src="audio.js?v=151"></script>
 <script src="weather.js?v=10"></script>
-<script src="atmosphere.js?v=11s"></script>
+<script src="atmosphere.js?v=151"></script>
 <script src="destruction.js?v=13"></script>
-<script src="characters.js?v=15"></script>
+<script src="characters.js?v=151"></script>
 <script src="crowd.js?v=15"></script>
 <script src="effects.js?v=14"></script>
 <script src="menu.js?v=12"></script>
@@ -67,6 +67,9 @@
 (function(){"use strict";
 const $=id=>document.getElementById(id),cv=$("game");let c=cv.getContext("2d");if(!c){$("diag").textContent="Canvas недоступен";return;}
 window.addEventListener("error",e=>{$("diag").style.display="block";$("diag").textContent="Ошибка запуска: "+e.message;});
+// Only the same-origin lab frame may seed a synthetic formation.
+const lab=location.search==="?lab=151"&&window.frameElement?.id==="labWorld"?parent.KingdomLab:null;
+let shadows=true;
 const MW=8800,MH=5000,KX=6680,KY=2500,TAU=Math.PI*2,fortScale=1.2,gateScale=1.4,R=356.25*fortScale,ROAD_END=KX-285*Math.cos(Math.PI/8),ENTRY=KX-R*Math.cos(Math.PI/8),SPAWN=790;
 let W=390,H=780,D=1,z=.7,cx=1230,cy=740,clock=0,prev=0,paused=false,mode=null,hover=null,day=1,active=false,spawned=0,spawnTimer=0,ended=false,resources,buildings,people,foes,arrows,gateHP,hallHP,played,built,earn,guards,remaining,cleared;
 function rand(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;};}const r=rand(7341);
@@ -169,7 +172,7 @@ function grove(g,s,k,rng){
  const [dark,mid,light]=k===1&&s>1.2?["#66552a","#a97e35","#ceb15a"]:
   k===3&&s<1?["#654128","#925231","#bd7746"]:palette[k];
  g.save();
- shade(g,9,13,35,27,"#182311ad");
+ if(shadows)shade(g,9,13,35,27,"#182311ad");
  ellipse(g,2,4,19,18,dark);
  const count=5+Math.floor(rng()*4);
  for(let i=0;i<count;i++){
@@ -328,7 +331,8 @@ function terrain(x,y,size,scale){
   for(const tree of block.fixed)paintTree(g,tree,0,scale);
  });
  for(const b of cliffs)if(b.x>x-270&&b.x<x+size+270&&b.y>y-270&&b.y<y+size+270){
-  shade(g,b.x+23,b.y+30,b.w,b.h*.77,"#25241dc0");cliff(g,b);
+  if(shadows)shade(g,b.x+23,b.y+30,b.w,b.h*.77,"#25241dc0");
+  cliff(g,b);
  }
  return tile;
 }
@@ -509,7 +513,7 @@ function human(p,bow,near,phase){
  const skin="#e9b888",edge="#362e26",pull=p.pull||0;
  const pace=Math.min(1,(p.speed||0)/35),stride=Math.sin(p.step||0)*pace;
  const breath=Math.sin(clock*2.7+phase)*.16;
- ellipse(c,2,3,8.5,5.6,"#1b281d66");
+ if(shadows)ellipse(c,2,3,8.5,5.6,"#1b281d66");
  c.rotate(p.dir??Math.PI);
  function limb(a,b,width,color){
   path(c,[a,b],edge,width+1);path(c,[a,b],color,width);
@@ -580,7 +584,7 @@ function unit(p){
 function tower(b){
  const {x,y,level:l=1}=b,w=10+l*2,stone=l>=3;
  c.save();c.translate(x,y);
- shade(c,6,9,w*1.8,w*1.45,"#151d16b0");
+ if(shadows)shade(c,6,9,w*1.8,w*1.45,"#151d16b0");
  if(stone){
   box(-w,-w+4,w*2,w*2+4,"#626359");
   for(let i=-w;i<w;i+=8)box(i,w,7,6,"#84857b");
@@ -608,7 +612,9 @@ function tower(b){
  }
  if(l===5){path(c,[[14,-14],[14,-41]],"#473a2a",2);poly(c,[[14,-41],[34,-35],[14,-30]],"#993f2e");}
  c.restore();
+ const archerStart=lab?performance.now():0;
  unit({...b,kind:"archer"});
+ if(lab)humanTime+=performance.now()-archerStart;
 }
 // Castle artwork uses local coordinates. The road, guard posts and collision
 // geometry keep their original world coordinates.
@@ -637,7 +643,7 @@ function innerDefences(){
  const rim=[[-294,-105],[-120,-271],[120,-271],[294,-105]];
  for(let i=0;i<3;i++){
   const a=rim[i],b=rim[i+1];
-  poly(c,[a,b,[b[0]+15,b[1]+35],[a[0]+15,a[1]+35]],"#392c2050");
+  if(shadows)poly(c,[a,b,[b[0]+15,b[1]+35],[a[0]+15,a[1]+35]],"#392c2050");
   stoneFace(a,b,18,i!==2,198+i);
   path(c,[a,b],"#d4cbb9",2.5);
  }
@@ -645,7 +651,7 @@ function innerDefences(){
  for(const side of [-1,1]){
   const y=side*244;
   for(const x of [-55,55]){
-   box(x-27,y-10,63,26,"#443b2e66","#53483366");
+   if(shadows)box(x-27,y-10,63,26,"#443b2e66","#53483366");
    box(x-31,y-12,62,24,"#514536");
    for(let j=0;j<12;j++){
     c.fillStyle=j%3?"#8b6a48":"#9d805a";
@@ -657,7 +663,7 @@ function innerDefences(){
  }
  // Masonry well and timber winding beam.
  const x=156,y=-64;
- ellipse(c,x+5,y+7,17,15,"#352b214f");
+ if(shadows)ellipse(c,x+5,y+7,17,15,"#352b214f");
  ellipse(c,x,y,15,15,"#56554b");ellipse(c,x,y-3,14,14,"#c4bca8");
  ellipse(c,x,y-3,10,10,"#373f3d");ellipse(c,x,y,9,7,"#566965");
  for(let i=0;i<10;i++){
@@ -678,7 +684,7 @@ function wallFootings(){
 }
 function guardBase(x,y){
  // The circular wall posts retain their centres and original fighting decks.
- ellipse(c,x+7,y+9,26,24,"#22211b66");
+ if(shadows)ellipse(c,x+7,y+9,26,24,"#22211b66");
  ellipse(c,x,y+5,24,24,"#474940");
  for(let j=0;j<3;j++){
   const y0=y+4-j*4;
@@ -696,7 +702,7 @@ function curtainWall(){
                                       y-Math.sign(y)*n*(Math.abs(y)>200?1:.41)]);
  const layer=(n,fill)=>poly(c,inset(n),fill);
  const rng=rand(904);
- poly(c,outline.map(([x,y])=>[x+9,y+13]),"#25281e69");
+ if(shadows)poly(c,outline.map(([x,y])=>[x+9,y+13]),"#25281e69");
  layer(0,"#393e39");layer(3,"#62675d");layer(7,"#777c70");
  layer(12,"#4f544f");layer(15,"#706f63");layer(47,"#686e64");
  layer(50,"#d4cbb2");layer(55,"#52564e");layer(58,"#716d5f");
@@ -811,7 +817,7 @@ function hallRoof(x,y,w,h){
 }
 function greatHall(){
  // Raised limestone foundation with corner bastions and a slate hip roof.
- box(-123,-66,270,169,"#483e3059","#54473755");
+ if(shadows)box(-123,-66,270,169,"#483e3059","#54473755");
  stoneFace([-132,79],[132,79],20,true,171);
  box(-132,-79,264,168,"#69685d");
  box(-132,-84,264,163,"#b5b09d","#54554f");
@@ -905,7 +911,7 @@ function keep(){
  for(const guard of guards){const {x:a,y:b}=guard;guardBase(a,b);ellipse(c,a,b,21,21,"#656b62");ellipse(c,a,b-3,19,19,"#b6b5a4");ellipse(c,a,b-3,12,12,"#777f73");for(let i=0;i<8;i++){let ang=i*TAU/8;box(a+Math.cos(ang)*16-3,b-3+Math.sin(ang)*16-3,6,6,"#d1cdb9","#777f73");}}
 }
 
-function building(b,ghost=false){let {x,y,type}=b;if(type==="farm"){box(x-36,y-25,72,50,"#85774d","#6c6244");for(let j=0;j<5;j++){path(c,[[x-31,y-18+j*9],[x+31,y-18+j*9]],"#a39a58",3);for(let i=-27;i<=27;i+=9)ellipse(c,x+i,y-18+j*9,2,3,"#c1b86d");}return;}if(type==="tower"){tower(b);return;}ellipse(c,x+6,y+8,28,21,"#556442");box(x-19,y-14,38,31,"#b79b70");box(x-5,y+8,10,9,"#574d3a");c.beginPath();c.moveTo(x-25,y-13);c.lineTo(x,y-26);c.lineTo(x+25,y-13);c.lineTo(x+25,y+8);c.lineTo(x,y+21);c.lineTo(x-25,y+8);c.closePath();c.fillStyle="#8d6249";c.fill();c.strokeStyle="#594b39";c.stroke();path(c,[[x,y-26],[x,y+21]],"#ae8260",2);for(let i=0;i<4;i++){path(c,[[x-21+i*5,y-12-i*2.7],[x-21+i*5,y+9+i*2.7]],"#76543f",.7);}}
+function building(b,ghost=false){let {x,y,type}=b;if(type==="farm"){box(x-36,y-25,72,50,"#85774d","#6c6244");for(let j=0;j<5;j++){path(c,[[x-31,y-18+j*9],[x+31,y-18+j*9]],"#a39a58",3);for(let i=-27;i<=27;i+=9)ellipse(c,x+i,y-18+j*9,2,3,"#c1b86d");}return;}if(type==="tower"){tower(b);return;}if(shadows)ellipse(c,x+6,y+8,28,21,"#556442");box(x-19,y-14,38,31,"#b79b70");box(x-5,y+8,10,9,"#574d3a");c.beginPath();c.moveTo(x-25,y-13);c.lineTo(x,y-26);c.lineTo(x+25,y-13);c.lineTo(x+25,y+8);c.lineTo(x,y+21);c.lineTo(x-25,y+8);c.closePath();c.fillStyle="#8d6249";c.fill();c.strokeStyle="#594b39";c.stroke();path(c,[[x,y-26],[x,y+21]],"#ae8260",2);for(let i=0;i<4;i++){path(c,[[x-21+i*5,y-12-i*2.7],[x-21+i*5,y+9+i*2.7]],"#76543f",.7);}}
 // One shared distance field. Rebuild only when the settlement layout changes.
 const stepSize=20,gateLine=Math.floor((ENTRY-38)/stepSize)*stepSize,hallLine=KX-160,cols=hallLine/stepSize+1,rows=MH/stepSize;
 const portalExit=Math.ceil((ENTRY+65*fortScale)/stepSize)*stepSize;
@@ -1019,11 +1025,14 @@ function spawn(){
  }
  const ratio=Math.min(.76,(day-1)*.021);
  const orc=Math.floor((n+1)*ratio)>Math.floor(n*ratio);
- const f={x:gx(i),y:gy(i),phase:a,kind:orc?"orc":"goblin",
+ addFoe(gx(i),gy(i),orc,a);crowd.insert(foes.length-1);return true;
+}
+function addFoe(x,y,orc,a){
+ const f={x,y,phase:a,kind:orc?"orc":"goblin",
   hp:(orc?7:3)+Math.floor((day-1)/3),reserved:0,pace:108*(.91+.18*random()),
   lane:(random()-.5)*1280,gate:random()*44-22,dir:0,speed:0,
   step:random()*TAU,cadence:.9+random()*.2,radius:orc?9.2:6.9,motion:0,facing:0,gait:a%TAU};
- waypoint(f);foes.push(f);crowd.insert(foes.length-1);return true;
+ waypoint(f);foes.push(f);
 }
 const crowd=createCrowd(MW,MH);
 const detours=[.68,-.68,1.35,-1.35,1.92,-1.92].map(a=>[Math.cos(a),Math.sin(a)]);
@@ -1270,6 +1279,7 @@ if(active){
   lastMove=travelTime;
   advance(lastMove);travelTime=0;
  }
+ if(lab&&hallHP<=0){ended=true;return;}
  if(hallHP<=0){Sound.stop();collapse();}
  destruction.damage(gateHP/gateMax,hallHP/hallMax);
  if(ended)return;
@@ -1315,7 +1325,9 @@ function fortress(){
  }
  c.drawImage(castleLayers.get(scale),KX-472,KY-472,944,944);
  destruction.draw(c,z);
+ const start=lab?performance.now():0;
  for(const guard of guards)if(visible(guard.x,guard.y))unit(guard);
+ if(lab)humanTime+=performance.now()-start;
 }
 function horde(){
  const dx=W/(2*z),dy=H/(2*z);
@@ -1326,8 +1338,12 @@ function horde(){
  // leaving the courtyard, falling masonry and weather free to animate.
 let frozenView=null;
 function units(){
+ const start=lab?performance.now():0;
  for(const p of people)if(visible(p.x,p.y))unit(p,false);
- horde();volley();
+ const split=lab?performance.now():0;
+ horde();
+ if(lab){humanTime+=split-start;hordeTime=performance.now()-split;}
+ volley();
 }
 function drawUnits(){
  if(!ended){units();return;}
@@ -1376,6 +1392,54 @@ function nearestTree(){
  }
  return chosen;
 }
+// Shared render loop. Benchmarks time only the engine, never the outer dashboard.
+let humanTime=0,hordeTime=0;
+function labFrame(t,elapsed){
+ const start=performance.now();
+ if(ended||clock>=lab.cycle)loadLab(false);
+ const before=clock;
+ tick(elapsed);
+ const split=performance.now();
+ humanTime=hordeTime=0;
+ draw();
+ const end=performance.now();
+ let seen=0;
+ for(const f of foes)if(visible(f.x,f.y,0))seen++;
+ lab.sample(t,clock-before,split-start,end-split,hordeTime,humanTime,foes.length,seen,z,W,H,D);
+}
+function loadLab(center){
+ const x=cx,y=cy,scale=z;
+ newGame();day=30;active=true;rate=lab.speed;
+ lab.populate(gateLine,KY,(u,v)=>dist[cell(u,v)]>0,addFoe);
+ if(center){
+  const view=lab.camera(gateLine,KY,W,H);
+  cx=view.x;cy=view.y;z=view.z;prev=0;
+ }else{cx=x;cy=y;z=scale;}
+ clamp();
+}
+function initLab(){
+ for(const id of ["top","bottom","menu","curtain"])$(id).style.setProperty("display","none","important");
+ document.body.classList.remove("intro");
+ Settings.values.sound=false;
+ lab.connect({
+  load:loadLab,
+  zoom:factor=>zoom(z*factor),
+  center(){const v=lab.camera(gateLine,KY,W,H);cx=v.x;cy=v.y;z=v.z;clamp();},
+  speed(n){rate=n;Sound.speed(n);},
+  weather(on){Settings.values.weather=on;},
+  sound(on){
+   Settings.values.sound=on;
+   if(on)Sound.unlock();else{Sound.stop();Sound.suspend();}
+   Sound.volume();
+  },
+  shadows(on){
+   if(shadows===on)return;
+   Settings.values.shadows=shadows=on;
+   Characters.clearSprites();castleLayers.clear();
+   foliage.length=0;forestCache.clear();tiles.clear();lastView.fill(-1);
+  }
+ });
+}
 function frame(t){
  const elapsed=prev?Math.min(.15,Math.max(0,(t-prev)/1000)):0;
  prev=t;
@@ -1385,7 +1449,9 @@ function frame(t){
  if((!paused||collapsing)&&destruction.advance(elapsed)&&collapsing){
   collapsing=false;defeat();
  }
- tick(elapsed);draw();sync();requestAnimationFrame(frame);
+ if(lab)labFrame(t,elapsed);
+ else{ tick(elapsed);draw();sync();}
+ requestAnimationFrame(frame);
 }
 $("tower").onclick=()=>{selected=null;mode=mode?null:"tower";hover=null;message(mode?"Коснись свободной земли вне дорог.":"Выбери башню для улучшения.");sync();};$("cancel").onclick=()=>{selected=null;mode=null;hover=null;message("Выбери башню для улучшения.");sync();};$("wave").onclick=wave;$("pause").onclick=()=>{paused=!paused;sync();};$("reset").onclick=newGame;$("map").onclick=focus;$("canyon").onclick=()=>{cx=1250;cy=roadY(1250);z=Math.max(.22,Math.min(.75,W/1900));clamp();};$("overview").onclick=()=>{cx=MW/2;cy=MH/2;z=minimum();clamp();};$("plus").onclick=()=>zoom(z*1.22);$("minus").onclick=()=>zoom(z/1.22);
 let pts=new Map(),gesture=null;
@@ -1414,7 +1480,11 @@ function compose(){
 window.addEventListener("resize",()=>{
  resize();if(document.body.classList.contains("intro"))compose();
 });
-resize();newGame();compose();Atmosphere.update(0,0);draw();
-Menu.start(()=>{focus();prev=0;draw();});
+resize();
+if(lab)initLab();
+else{
+ newGame();compose();Atmosphere.update(0,0);draw();
+ Menu.start(()=>{focus();prev=0;draw();});
+}
 $("diag").style.display="none";requestAnimationFrame(frame);
 })();</script></body></html>

@@ -24,9 +24,11 @@ const Characters=(()=>{
    q.fillStyle=color;q.beginPath();q.moveTo(x,y);q.lineTo(u,v);q.lineTo(a,b);q.fill();
   }
   q.lineCap="round";
-  if(detail){
-   oval(0,0,8.5,7.8,"#261d1321");oval(0,0,7.2,6.6,"#21180832");
-  }else oval(0,0,6.9,6.3,"#201a1425");
+  if(Settings.values.shadows!==false){
+   if(detail){
+    oval(0,0,8.5,7.8,"#261d1321");oval(0,0,7.2,6.6,"#21180832");
+   }else oval(0,0,6.9,6.3,"#201a1425");
+  }
   q.scale(1+down*.13,1-down*.25);
   for(const d of [-1,1]){
    const x=-5+d*walk*3.1-down*2;
@@ -155,5 +157,8 @@ const Characters=(()=>{
   if(z<.18)return;
   paint(c,s,z>.98?2:1,24+Math.round(u*7),a*smooth((z-.18)/.24));
  }
- return {register,draw,fallen};
+ function clearSprites(){
+  for(const s of types.values()){s.headings=null;s.sheets.length=0;}
+ }
+ return {register,draw,fallen,clearSprites};
 })();
