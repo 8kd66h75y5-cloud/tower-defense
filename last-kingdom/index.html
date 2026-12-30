@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.8</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.9</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}#top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;right:10px;pointer-events:none;display:flex;flex-direction:column;gap:6px}#title{letter-spacing:2px;font:700 16px Georgia,serif;text-shadow:0 2px 3px #162015}#title small{font:10px system-ui;letter-spacing:1px;color:#dac69a}#stats{display:flex;gap:5px;flex-wrap:wrap}#stats span,#message{background:#222a22e8;border:1px solid #697055;border-radius:7px;padding:6px 9px;white-space:nowrap}#message{font-size:12px;white-space:normal;align-self:flex-start;max-width:95%}#bottom{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 9px);display:flex;flex-direction:column;gap:6px;pointer-events:none}#bottom>div{display:flex;flex-wrap:wrap;gap:5px}#bottom button{pointer-events:auto;font-size:12px}#build{background:#20281edb;padding:6px;border-radius:10px;align-self:flex-start}#wave{background:#9e7440;border-color:#cdb07b;color:#fff4db}#map{margin-left:auto}#diag{position:absolute;top:45%;left:10%;width:80%;background:#29332b;padding:18px;border:1px solid #969b7f;border-radius:12px;text-align:center}#legend{color:#d5c9ab;font-size:11px;text-shadow:0 1px 3px #151b12;align-self:flex-start;background:#1f281ed4;padding:5px 8px;border-radius:5px}
 #game{height:100dvh}#top,#bottom{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
@@ -10,7 +10,7 @@
 @media(max-height:500px){#top{flex-direction:row;align-items:center}#message{position:absolute;top:34px}#bottom{gap:3px}#title{font-size:12px}#inspect{position:absolute;bottom:46px;left:260px;max-width:48%}}
 </style><link rel="stylesheet" href="menu.css?v=8"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
-<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.8</small></div><div id="stats"><span id="gold">Золото 160</span><span id="hp">Замок 100%</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
+<div id="top"><div id="title">LAST KINGDOM <small>• v0.0.9</small></div><div id="stats"><span id="gold">Золото 160</span><span id="hp">Замок 100%</span><span id="count"></span><span id="round">День 1</span></div><div id="message">Мирная фаза. Осмотри поселение или построй дом.</div></div>
 <div id="bottom"><div id="build"><button id="tower"><svg width="20" height="22" viewBox="0 0 24 24"><path stroke="#dfae72" stroke-width="2" fill="none" d="M5 23L8 9H16L19 23M6 22L17 11M18 22L7 11M3 9H21V5H3ZM7 5V1M17 5V1"/></svg>Башня · 45</button><button id="upgrade" hidden></button><button id="cancel" hidden>×</button></div><span id="inspect" hidden></span><div><button id="wave">Начать волну</button><button id="speed" aria-label="Скорость волны">×2</button><button id="pause">Пауза</button><button id="reset">Заново</button><button id="minus">−</button><button id="map">К замку</button><button id="canyon">Каньон</button><button id="overview">Вся карта</button><button id="plus">+</button></div></div>
 <section id="menu" aria-label="Главное меню">
  <div id="home">
@@ -27,7 +27,7 @@
   </div>
   <button id="back">Назад</button>
  </section>
- <span id="version">v0.0.8</span>
+ <span id="version">v0.0.9</span>
 </section>
 <div id="curtain"></div>
 <script src="settings.js?v=8"></script>
@@ -353,7 +353,6 @@ const watch=vertices.flatMap(([x,y],i)=>{
  const [u,v]=vertices[(i+1)%8];
  return [[x,y],[(x+u)/2,(y+v)/2+(i===3?65:0)]];
 });
-function stoneEdge(a,b){let [x,y]=a,[X,Y]=b;path(c,[[x+7,y+9],[X+7,Y+9]],"#505840",25);path(c,[a,b],"#62685e",23);path(c,[[x,y-3],[X,Y-3]],"#b4b2a1",17);let d=Math.hypot(X-x,Y-y),n=Math.ceil(d/13);for(let i=1;i<n;i++){let t=i/n,px=x+(X-x)*t,py=y+(Y-y)*t;ellipse(c,px,py-5,4,3.8,"#d1cdb9");}}
 function steer(p,angle,speed,dt){
  const diff=angle-(p.dir||0);
  p.dir=(p.dir||0)+Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*9);
@@ -509,13 +508,198 @@ function tower(b){
  c.restore();
  unit({...b,kind:"archer"});
 }
-function keep(){const x=KX,y=KY;poly(c,vertices.map(([a,b])=>[a+12,b+14]),"#596744");poly(c,vertices,"#aa9f82","#7d7e69");
-for(let j=-264;j<=264;j+=16)for(let i=-264;i<=264;i+=19){if(Math.hypot(i,j)<305&&(i+j)%3===0)box(x+i,y+j,14,9,"#b7aa8e","#9b9279");}
-for(let i=0;i<8;i++){let a=vertices[i],b=vertices[(i+1)%8];if(i===3){let y1=KY-24,y2=KY+24;stoneEdge(a,[ENTRY,y2]);stoneEdge([ENTRY,y1],b);box(ENTRY-7,KY-23,14,46,"#75543a");for(let j=-16;j<=16;j+=8)path(c,[[ENTRY-5,KY+j],[ENTRY+5,KY+j]],"#a1825e",1);}else stoneEdge(a,b);}
-for(const guard of guards){const {x:a,y:b}=guard;ellipse(c,a+5,b+7,23,20,"#505840");ellipse(c,a,b,21,21,"#656b62");ellipse(c,a,b-3,19,19,"#b6b5a4");ellipse(c,a,b-3,12,12,"#777f73");for(let i=0;i<8;i++){let ang=i*TAU/8;box(a+Math.cos(ang)*16-3,b-3+Math.sin(ang)*16-3,6,6,"#d1cdb9","#777f73");}}
-c.save();c.translate(x,y);c.scale(1.45,1.45);c.translate(-x,-y);box(x-50,y-63,100,121,"#6e746c");box(x-57,y-72,100,121,"#b1b2a3");box(x-51,y-66,88,109,"#87908a");box(x-44,y-59,74,95,"#747e78");
-for(const [a,b] of [[-60,-76],[34,-76],[-60,43],[34,43]])bastion(x+a,y+b);box(x-15,y+35,24,13,"#6a4d36");box(x-15,y-38,25,27,"#929b90");ellipse(c,x-2,y-25,10,9,"#525b55");path(c,[[x+54,y-70],[x+54,y-100]],"#5c5241",2);poly(c,[[x+54,y-100],[x+77,y-93],[x+54,y-84]],"#a68355");
-ellipse(c,x+100,y+43,14,13,"#7e8171");ellipse(c,x+100,y+43,9,8,"#64827b");c.restore();}
+// Castle artwork uses local coordinates. The road, guard posts and collision
+// geometry keep their original world coordinates.
+function curtainWall(){
+ const outline=[[354,129],[145,332],[-145,332],[-354,129],
+                [-354,-129],[-145,-332],[145,-332],[354,-129]];
+ const inset=n=>outline.map(([x,y])=>[x-Math.sign(x)*n*(Math.abs(x)>200?1:.41),
+                                      y-Math.sign(y)*n*(Math.abs(y)>200?1:.41)]);
+ const layer=(n,fill)=>poly(c,inset(n),fill);
+ const rng=rand(904);
+ poly(c,outline.map(([x,y])=>[x+9,y+13]),"#25281e69");
+ layer(0,"#393e39");layer(3,"#62675d");layer(7,"#777c70");
+ layer(12,"#4f544f");layer(15,"#a8a798");layer(47,"#686e64");
+ layer(50,"#d4cbb2");layer(55,"#52564e");layer(58,"#716d5f");
+ layer(65,"#40362855");
+ // A wide paved walk, edged with battlements and a lower inner curb.
+ for(let i=0;i<8;i++){
+  const [x,y]=outline[i],[u,v]=outline[(i+1)%8];
+  const len=Math.hypot(u-x,v-y);
+  c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x));
+  for(let row=0;row<3;row++){
+   for(let j=11+row*4+(row%2)*9;j<len-28-row*4;j+=18){
+    c.fillStyle=rng()<.5?"#b8b5a5":"#aead9f";
+    c.fillRect(j,16+row*10,17,9);
+   }
+  }
+  for(let j=28;j<len-26;j+=17){
+   if(i===3&&Math.abs(j-len/2)<34)continue;
+   c.fillStyle="#55564b88";c.fillRect(j-4,9,12,10);
+   box(j-6,2,12,10,"#d1cebb","#64675e");
+   c.fillStyle="#ece4cc";c.fillRect(j-5,3,10,2);
+  }
+  for(let j=33;j<len-28;j+=21){
+   c.fillStyle="#77786d";c.fillRect(j,49,1.3,6);
+  }
+  c.restore();
+ }
+}
+function wallSteps(){
+ // Stone steps link the walk to the courtyard without crossing the patrol loop.
+ for(const side of [-1,1])for(const x of [-103,103]){
+  c.save();c.translate(x,side*283);c.scale(1,-side);
+  box(-17,0,34,38,"#68685e");
+  for(let i=0;i<7;i++){
+   c.fillStyle="#bbb7a2";c.fillRect(-14,i*5,28,3.8);
+   c.fillStyle="#ded7c1";c.fillRect(-14,i*5,28,1);
+  }
+  c.restore();
+ }
+}
+function innerCourt(){
+ const rng=rand(982);
+ const oct=(x,y)=>[[x,y*.42],[x*.42,y],[-x*.42,y],[-x,y*.42],
+                  [-x,-y*.42],[-x*.42,-y],[x*.42,-y],[x,-y*.42]];
+ poly(c,oct(294,272),"#998866");
+ c.save();c.clip();
+ for(let row=-25;row<=25;row++)for(let col=-16;col<=16;col++){
+  c.fillStyle=["#b6a583","#bfae8c","#b4a382","#bbaa89"][Math.floor(rng()*4)];
+  c.fillRect(col*20+(row%2)*10,row*12,19.4,11.4);
+ }
+ // Paved perimeter path and the four approaches to the main hall.
+ for(const [w,color] of [[43,"#81745c"],[39,"#d1c19f"],[34,"#ab9b7c"]]){
+  const ring=oct(226,208);
+  path(c,[...ring,ring[0]],color,w);
+  path(c,[[-315,0],[315,0]],color,w);
+  path(c,[[0,-280],[0,280]],color,w);
+ }
+ for(let i=-16;i<=16;i++){
+  c.fillStyle="#695d483e";
+  c.fillRect(i*18,-17,1,34);c.fillRect(-17,i*18,34,1);
+ }
+ for(let i=0;i<4;i++){
+  c.save();c.rotate(i*Math.PI/2);
+  for(const s of [-1,1]){
+   c.save();c.scale(s,1);
+   const p=[[31,243],[82,243],[95,254],[31,254]];
+   poly(c,p,"#847854","#77684a");
+   for(let j=0;j<7;j++)ellipse(c,34+j*7.7,248,5,4,j%3?"#717438":"#98803d");
+   c.restore();
+  }
+  c.restore();
+ }
+ c.restore();
+}
+function westGate(){
+ c.save();c.translate(ENTRY-KX,0);
+ box(-26,-27,91,54,"#938166","#524b3b");
+ for(let i=-21;i<=21;i+=7)path(c,[[-26,i],[65,i]],"#76694f",1);
+ box(-13,-26,24,52,"#372d24");
+ for(let i=-24;i<24;i+=6)box(-10,i,17,5.5,"#916038","#503820");
+ for(const y of [-19,-6,6,19]){
+  box(-12,y-2,21,4,"#45433a");
+  for(const x of [-8,4])ellipse(c,x,y,1.3,1.3,"#bd995a");
+ }
+ for(const s of [-1,1]){
+  box(-26,s*30-6,65,12,"#beb8a4","#51564f");
+  for(let i=-22;i<35;i+=13)box(i,s*30-5,10,10,"#ddd5bf","#827f70");
+ }
+ c.restore();
+}
+function hallRoof(x,y,w,h){
+ c.save();c.translate(x,y);
+ const l=-w/2,r=w/2,t=-h/2,b=h/2,a=Math.max(0,(w-h)*.5);
+ const faces=[
+  [[[l,t],[r,t],[a,0],[-a,0]],"#697c82"],
+  [[[l,b],[r,b],[a,0],[-a,0]],"#364b58"],
+  [[[l,t],[l,b],[-a,0]],"#526975"],
+  [[[r,t],[r,b],[a,0]],"#283d49"]
+ ];
+ for(const [pts,color] of faces){
+  poly(c,pts,color,"#293840");c.save();c.clip();
+  for(let j=t+4;j<b;j+=5){
+   path(c,[[l,j],[r,j]],"#192b354d",1);
+   path(c,[[l,j+1],[r,j+1]],"#f2f0d320",1);
+   for(let i=l+((j-t)%10<5?4:9);i<r;i+=10){
+    c.fillStyle="#14252e36";c.fillRect(i,j-4,1,4);
+   }
+  }
+  c.restore();
+ }
+ for(const d of [-1,1])for(const s of [-1,1])
+  path(c,[[d*a,0],[d*r,s*b]],"#a79775",2.5);
+ path(c,[[-a,0],[a,0]],"#d1b679",3.5);
+ c.restore();
+}
+function greatHall(){
+ // Raised limestone foundation with corner bastions and a slate hip roof.
+ box(-123,-66,270,169,"#483e3059","#54473755");
+ box(-132,-79,264,168,"#69685d");
+ box(-132,-84,264,163,"#b5b09d","#54554f");
+ box(-123,-75,246,145,"#77796c");
+ for(const s of [-1,1]){
+  for(let i=-88;i<=88;i+=22){
+   if(Math.abs(i)<30)continue;
+   box(i-5,s*68-6,10,12,"#353c3a","#d0c7ae");
+  }
+  for(let j=-38;j<=38;j+=19)box(112*s-5,j-4,10,8,"#3d4441","#c4bca7");
+ }
+ hallRoof(0,-4,210,106);
+ for(const x of [-115,115])for(const y of [-67,65]){
+  box(x-21,y-20,42,42,"#77776c");
+  box(x-21,y-23,42,42,"#c7c3b0");
+  hallRoof(x,y-2,36,36);
+  ellipse(c,x,y-2,3,3,"#d4b670");
+ }
+ // West entry and southern stair loggia.
+ box(-143,-20,22,40,"#504034");
+ for(let j=0;j<6;j++)box(-163+j*5,-19,5,38,"#ccc1a9","#87816e");
+ for(let j=0;j<6;j++)box(-26,85+j*5,52,5,"#c6bda8","#8e8777");
+ box(-32,53,64,35,"#c6bfab");
+ box(-16,62,32,25,"#40342b");
+ for(let j=-12;j<=12;j+=6)box(j-2,64,5,22,"#895938","#503829");
+ for(const x of [-25,25])box(x-5,58,10,29,"#ddd4bd","#736d61");
+ hallRoof(0,51,74,26);
+ for(const x of [-57,57]){
+  poly(c,[[x-9,56],[x+9,56],[x+9,89],[x,98],[x-9,89]],"#962d29","#5a3024");
+  path(c,[[x-6,61],[x+6,61]],"#d3af64",2);
+  poly(c,[[x,67],[x+4,74],[x,81],[x-4,74]],"#f3cd73");
+ }
+ // Flagstaff socket sits on the central ridge.
+ ellipse(c,0,-4,11,10,"#263944");ellipse(c,0,-5,8,7,"#ac8c51");
+ path(c,[[0,-5],[0,-109]],"#3d3021",5);
+ path(c,[[-1,-5],[-1,-109]],"#d3af67",1.7);
+ ellipse(c,0,-110,4,4,"#f8dc91");
+}
+function standard(){
+ c.save();c.translate(KX,KY-104);
+ const point=(x,y)=>{
+  const t=x/92;
+  return [x,y+t*(5*Math.sin(clock*2.7-t*5.5)+5)+1.4*Math.sin(t*8)];
+ };
+ const edge=[];
+ for(let x=2;x<=92;x+=5)edge.push(point(x,0));
+ edge.push(point(73,24));
+ for(let x=92;x>=2;x-=5)edge.push(point(x,48));
+ poly(c,edge,"#ae3029","#612722");
+ c.clip();
+ for(let x=2;x<92;x+=3){
+  const light=Math.sin(clock*2.7-x*.06);
+  c.fillStyle=light>0?"rgba(255,154,83,"+light*.32+")":"rgba(67,3,13,"+(-light)*.36+")";
+  c.fillRect(x,-8,3,70);
+ }
+ for(const y of [3,45])path(c,edge.slice(0,19).map(([x])=>point(x,y)),"#edbe64",2.5);
+ poly(c,[[21,14],[32,23],[39,10],[46,23],[57,14],[53,33],[25,33]].map(([x,y])=>point(x,y)),"#ffe298");
+ path(c,[point(26,37),point(52,37)],"#ffe298",2.5);
+ c.restore();
+}
+function keep(){
+ c.save();c.translate(KX,KY);
+ curtainWall();innerCourt();wallSteps();westGate();greatHall();
+ c.restore();
+ for(const guard of guards){const {x:a,y:b}=guard;ellipse(c,a+5,b+7,23,20,"#505840");ellipse(c,a,b,21,21,"#656b62");ellipse(c,a,b-3,19,19,"#b6b5a4");ellipse(c,a,b-3,12,12,"#777f73");for(let i=0;i<8;i++){let ang=i*TAU/8;box(a+Math.cos(ang)*16-3,b-3+Math.sin(ang)*16-3,6,6,"#d1cdb9","#777f73");}}
+}
 
 function building(b,ghost=false){let {x,y,type}=b;if(type==="farm"){box(x-36,y-25,72,50,"#85774d","#6c6244");for(let j=0;j<5;j++){path(c,[[x-31,y-18+j*9],[x+31,y-18+j*9]],"#a39a58",3);for(let i=-27;i<=27;i+=9)ellipse(c,x+i,y-18+j*9,2,3,"#c1b86d");}return;}if(type==="tower"){tower(b);return;}ellipse(c,x+6,y+8,28,21,"#556442");box(x-19,y-14,38,31,"#b79b70");box(x-5,y+8,10,9,"#574d3a");c.beginPath();c.moveTo(x-25,y-13);c.lineTo(x,y-26);c.lineTo(x+25,y-13);c.lineTo(x+25,y+8);c.lineTo(x,y+21);c.lineTo(x-25,y+8);c.closePath();c.fillStyle="#8d6249";c.fill();c.strokeStyle="#594b39";c.stroke();path(c,[[x,y-26],[x,y+21]],"#ae8260",2);for(let i=0;i<4;i++){path(c,[[x-21+i*5,y-12-i*2.7],[x-21+i*5,y+9+i*2.7]],"#76543f",.7);}}
 // One shared distance field. Rebuild only when the settlement layout changes.
@@ -783,19 +967,21 @@ if(active){
  advance(dt);shoot(dt);
 foes=foes.filter(f=>f.hp>0);if(health<=0){ended=true;active=false;message("Поселение пало. Нажми «Заново».");}else if(remaining===0&&foes.length===0){active=false;day++;resources.gold+=35;message(day===31?"30 волн отражены · +35 золота. Далее бесконечный режим.":"Волна отражена · +35 золота");}}
 }
-let keepImage;
+// Cache static masonry at two resolutions. Only the standard moves.
+const castleLayers=new Map();
 function fortress(){
- if(z>1)keep();
- else{
-  if(!keepImage){
-   keepImage=document.createElement("canvas");
-   keepImage.width=keepImage.height=800;
-   const front=c;
-   c=keepImage.getContext("2d");c.translate(400-KX,400-KY);
-   keep();c=front;
-  }
-  c.drawImage(keepImage,KX-400,KY-400);
+ const scale=z>1?2:1;
+ if(!castleLayers.has(scale)){
+  const image=document.createElement("canvas");
+  image.width=image.height=800*scale;
+  const front=c;
+  try{
+   c=image.getContext("2d");c.scale(scale,scale);c.translate(400-KX,400-KY);
+   keep();castleLayers.set(scale,image);
+  }finally{c=front;}
  }
+ c.drawImage(castleLayers.get(scale),KX-400,KY-400,800,800);
+ standard();
  for(const guard of guards)if(visible(guard.x,guard.y))unit(guard);
 }
 function horde(){
