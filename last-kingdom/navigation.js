@@ -1,0 +1,77 @@
+"use strict";
+// One shared reverse flood per layout. Give open breaches a head start
+// over closed fronts so nearby groups divert into the courtyard.
+function createNavigation({siege,frontier,fixed,dist,cols,cell,gx,gy,offsets,queue,X,Y}){
+ const targets=new Int8Array(dist.length),seeds=[],pools=Array.from({length:8},()=>[]);
+ const surroundings=[];
+ for(let i=0;i<fixed.length;i++){
+  const x=gx(i),y=gy(i);
+  if(x>=8780||x<20)fixed[i]=1;
+  if(Math.abs(x-X)<510&&Math.abs(y-Y)<510)surroundings.push(i);
+  if(x<4400)continue;
+  for(const [u,v,w,h] of frontier.lakes)if(((x-u)/(w*1.1+12))**2+((y-v)/(h*1.1+12))**2<1)fixed[i]=1;
+  for(const h of frontier.huts)if((x-h.x)**2+(y-h.y)**2<43*43)fixed[i]=1;
+  for(const g of frontier.groups){
+   const dx=x-g.x,dy=y-g.y,d=dx*dx+dy*dy;
+   if(d<900||d>125**2&&d<165**2&&dx*Math.cos(g.a)+dy*Math.sin(g.a)<0)fixed[i]=1;
+  }
+ }
+ const candidates=siege.camps.map(([x,y],k)=>{
+  const list=[];
+  if(k===3)return list;
+  const a=Math.atan2(Y-y,X-x);
+  for(let u=-240;u<=240;u+=20)for(let v=-240;v<=240;v+=20)
+   if(u*Math.cos(a)+v*Math.sin(a)>40&&u*u+v*v<240**2)list.push(cell(x+u,y+v));
+  return list;
+ });
+ function geometry(scale,gate,day){
+  targets.fill(0);seeds.length=0;
+  for(const id of surroundings){
+   if(dist[id]<0)continue;
+   const x=gx(id)-X,y=gy(id)-Y;
+   if(Math.abs(x)<=140&&Math.abs(y)<=100){dist[id]=-1;continue;}
+   if(Math.abs(x)<=160&&Math.abs(y)<=120){
+    targets[id]=9;continue;
+   }
+   let edge=-Infinity,side;
+   for(const s of siege.sides){
+    const d=(x-s.x*scale)*s.nx+(y-s.y*scale)*s.ny;
+    if(d>edge){edge=d;side=s;}
+   }
+   const door=side.i===3;
+   const lateral=Math.abs(x*side.ny-y*side.nx);
+   const sealed=door?gate:side.hp;
+   if(edge<=22&&edge>=-66*scale){
+    if(sealed||lateral>(door?21:40*scale))dist[id]=-1;
+   }else if(edge>22&&edge<=46&&lateral<=(door?21:44*scale)&&sealed&&(day>=10||door)){
+    seeds.push(id,side.i+1);
+   }
+  }
+ }
+ function flood(){
+  let head=0,end=0;
+  for(const id of surroundings)if(targets[id]===9&&dist[id]===0){
+   dist[id]=1;queue[end++]=id;
+  }
+  function expand(limit){
+   while(head<end&&dist[queue[head]]<limit){
+    const i=queue[head++];
+    for(let d=0;d<4;d++){
+     const j=i+offsets[d];
+     if(dist[j]===0){dist[j]=dist[i]+1;queue[end++]=j;}
+    }
+   }
+  }
+  expand(26);
+  for(let k=0;k<seeds.length;k+=2){
+   const i=seeds[k];
+   if(!dist[i]){targets[i]=seeds[k+1];dist[i]=26;queue[end++]=i;}
+  }
+  expand(Infinity);
+  for(let k=0;k<8;k++){
+   pools[k].length=0;
+   for(const id of candidates[k])if(dist[id]>0)pools[k].push(id);
+  }
+ }
+ return {targets,pools,geometry,flood};
+}

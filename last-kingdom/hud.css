@@ -67,3 +67,7 @@
  #round,#hordeCount{padding-left:6px}
 }
 @media(max-width:349px){#stats{font-size:11px;gap:4px;padding:7px 5px}}
+#repairs{padding:0 14px 12px}
+#repairs:before{content:"Секции стен · ремонт за золото";display:block;color:var(--gold);padding:10px 0;font:17px Georgia}
+.sector{display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:4px 0;border-top:1px solid #41463b}
+.sector.chosen{background:#5b5033}
