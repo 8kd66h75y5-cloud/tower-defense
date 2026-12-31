@@ -65,5 +65,17 @@ function createMason($,siege,X,Y){
   if(job.hp>=cap||spent>=tier.budget)release();
   return gate.hp;
  }
- return {reset,begin,stop,advance,upgrade,render,get level(){return level;},get spent(){return spent;}};
+ function snapshot(){
+  return {level,spent,ready,priority:$("priority").value,job:job?
+   {side:job.i,elapsed,initial,nextSound,repair:job.repair}:null};
+ }
+ function restore(state){
+  reset();level=state.level;spent=state.spent;ready=state.ready;
+  $("priority").value=state.priority;
+  if(state.job){
+   job=siege.sides[state.job.side];
+   ({elapsed,initial,nextSound}=state.job);job.repair=state.job.repair;
+  }
+ }
+ return {snapshot,restore,reset,begin,stop,advance,upgrade,render,get working(){return !!job;},get level(){return level;},get spent(){return spent;}};
 }

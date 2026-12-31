@@ -15,10 +15,14 @@ function createRenovation(){
 
  }
  function reset(){clear();jobs.clear();remaining=0;}
- function begin(key,level,x,y){
+ function begin(key,level,x,y,saved){
   if(jobs.has(key))return;
   jobs.set(key,{key,x,y,total:60*(lengths[key]+level-1),ticks:0,beat:22,beatIndex:0,p:0});
-  remaining=Math.max(remaining,jobs.get(key).total);
+  const j=jobs.get(key);
+  if(saved){
+   j.ticks=saved.ticks;j.beat=saved.beat;j.beatIndex=saved.beatIndex;j.p=j.ticks/j.total;
+  }
+  remaining=Math.max(remaining,j.total-j.ticks);
   clear(key);
  }
  function advance(n,ranks){
@@ -141,6 +145,6 @@ function createRenovation(){
    }
   }
  }
- return {jobs,begin,advance,prepare,part,progress,effects,reset,
+ return {jobs,lengths,begin,advance,prepare,part,progress,effects,reset,
   get seconds(){return Math.ceil(remaining/60);}};
 }

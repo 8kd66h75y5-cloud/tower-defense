@@ -147,6 +147,7 @@ const Sound=(()=>{
   if(pendingHorn){pendingHorn=false;play("horn");}
  }
  function unlock(){
+  if(document.hidden||document.getElementById("resumeGame")?.open)return;
   if(!cfg.sound)return;
   const Context=window.AudioContext||window.webkitAudioContext;
   if(!Context)return;
