@@ -10,10 +10,10 @@ function createSiege(corners,X,Y){
  const camps=[[8010,3900],[6670,4520],[5170,4090],[0,0],[5180,920],[6680,450],[8040,1090],[8480,2480]];
  const waves=[[3],[3,5,3,1],[3,5,7,1],[3,4,5,6,7,0,1,2]];
  const directions=day=>waves[day<10?0:day<20?1:day<30?2:3];
- let max=0,dirty=false;
+ let max=0;
  function grade(s){
   const n=s.hp<=0?4:s.hp<=max*.25?3:s.hp<=max*.5?2:s.hp<=max*.75?1:0;
-  if(s.stage!==n){s.stage=n;dirty=true;}
+  s.stage=n;
  }
  function reset(hp,fresh){
   const increase=hp-max;max=hp;
@@ -22,7 +22,6 @@ function createSiege(corners,X,Y){
    else if(s.hp>0)s.hp=Math.min(max,s.hp+increase);
    grade(s);
   }
-  dirty=false;
  }
  function strike(s,amount,scale){
   s.hp=Math.max(0,s.hp-amount);grade(s);
@@ -31,7 +30,7 @@ function createSiege(corners,X,Y){
    Sound.play("masonry",{x:X+s.x*scale,y:Y+s.y*scale});
   }
  }
- const price=s=>Math.ceil((max-s.hp)*.05);
+ const price=s=>Math.ceil((max-s.hp)/20);
  function advance(ticks){
   let closed=false;
   for(const s of walls){
@@ -97,6 +96,5 @@ function createSiege(corners,X,Y){
  }
  return {sides,walls,camps,directions,price,reset,strike,advance,scars,effects,
   get lowest(){let hp=max;for(const s of walls)hp=Math.min(hp,s.hp);return hp;},
-  get seconds(){let n=0;for(const s of walls)n=Math.max(n,s.repair);return Math.ceil(n/60);},
-  changed(){const result=dirty;dirty=false;return result;}};
+  get seconds(){let n=0;for(const s of walls)n=Math.max(n,s.repair);return Math.ceil(n/60);}};
 }

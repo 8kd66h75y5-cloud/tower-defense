@@ -73,5 +73,51 @@ function createNavigation({siege,frontier,fixed,dist,cols,cell,gx,gy,offsets,que
    for(const id of candidates[k])if(dist[id]>0)pools[k].push(id);
   }
  }
- return {targets,pools,geometry,flood};
+ // Cache the unobstructed field. A changed hedge touches only its footprint
+ // and frontier. All creatures reuse one detour flood per batch of changes.
+ const base=new Int32Array(dist.length),baseGoals=new Int8Array(dist.length);
+ const owners=new Array(dist.length),attacks=new Array(dist.length);
+ const footprints=[],contacts=[];
+ function remember(){base.set(dist);baseGoals.set(targets);}
+ function obstacles(list){
+  for(const id of footprints)owners[id]=null;
+  for(const id of contacts)attacks[id]=null;
+  footprints.length=contacts.length=0;
+  targets.set(baseGoals);
+  for(const b of list){
+   if(!b.level||b.hp<=0)continue;
+   const center=cell(b.x,b.y);
+   for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){
+    const id=center+j*cols+k;
+    if(base[id]>0){owners[id]=b;footprints.push(id);}
+   }
+  }
+  if(!footprints.length){dist.set(base);return;}
+  for(let i=0;i<dist.length;i++)dist[i]=base[i]<0?-1:0;
+  for(const id of footprints)dist[id]=-1;
+  for(const id of surroundings)if(targets[id]!==9)targets[id]=0;
+  flood();
+  // Prefer a short detour. A sealed pocket or a long barricade gives
+  // adjacent attackers a local target, without a search per creature.
+  let head=0,end=0;
+  for(const id of footprints)for(let k=0;k<4;k++){
+   const j=id+offsets[k];
+   if(dist[j]<0||targets[j]||base[j]<=base[id])continue;
+   if(dist[j]&&dist[j]-base[j]<7)continue;
+   attacks[j]=owners[id];contacts.push(j);targets[j]=10;
+   dist[j]=base[j]+6;queue[end++]=j;
+  }
+  while(head<end){
+   const id=queue[head++];
+   for(let k=0;k<4;k++){
+    const j=id+offsets[k];
+    // Only propagate to cells on an affected approach. Each cell
+    // receives the same shortcut cost regardless of the starting edge.
+    if(base[j]===base[id]+1&&(!dist[j]||dist[j]>base[j]+6)){
+     dist[j]=base[j]+6;queue[end++]=j;
+    }
+   }
+  }
+ }
+ return {targets,pools,geometry,flood,remember,obstacles,attacks,owners};
 }

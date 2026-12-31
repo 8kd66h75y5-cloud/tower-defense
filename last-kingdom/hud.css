@@ -71,3 +71,11 @@
 #repairs:before{content:"Секции стен · ремонт за золото";display:block;color:var(--gold);padding:10px 0;font:17px Georgia}
 .sector{display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:4px 0;border-top:1px solid #41463b}
 .sector.chosen{background:#5b5033}
+#bottom #hedge{position:absolute;right:53px;bottom:0;padding:0}
+#bottom #hedge.active{outline:2px solid #ffe2a4;background:#754a28}
+#context.barrier{flex-wrap:wrap;justify-content:center;gap:4px;padding:5px}
+#context.barrier #inspect{flex:1 0 100%;text-align:center}
+#context.barrier button{padding:0 7px;font-size:12px}
+#context.barrier #cancel{font-size:21px}
+@media(max-width:440px){#bottom{justify-content:flex-start}}
+@media(max-width:360px){#context.barrier button{font-size:11px;padding:0 4px}#context.barrier #cancel{min-width:32px}}

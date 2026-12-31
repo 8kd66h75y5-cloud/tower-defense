@@ -30,8 +30,13 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  <div id="branches"></div><div id="repairs"></div>
 </dialog>
 <div id="bottom">
- <div id="context" hidden><span id="inspect"></span><button id="upgrade" hidden></button><button id="cancel" aria-label="Закрыть">×</button></div>
+ <div id="context" hidden><span id="inspect"></span><button id="upgrade" hidden></button><button id="rotate" hidden>↻ 15°</button><button id="install" hidden></button>
+ <button id="fix" hidden></button><button id="scrap" hidden>Разобрать</button>
+ <button id="cancel" aria-label="Закрыть">×</button></div>
  <button id="wave">Начать волну</button><button id="speed" aria-label="Скорость волны">×2</button>
+ <button id="hedge" title="Противоорочий ёж · 25" aria-label="Противоорочий ёж" aria-pressed="false">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><g fill="#ad7239"><path d="M11 1h2v22h-2z"/><path d="m2 6 1-2 19 14-1 2zM2 18 21 4l1 2L3 20z"/></g><circle cx="12" cy="12" r="3" fill="#534334"/></svg>
+ </button>
  <button id="tower" aria-label="Построить башню лучников" title="Башня лучников · 45" aria-pressed="false">
   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 21 8 10h8l2 11M7 20l9-8m1 8-9-8M4 7h16v3H4ZM2 7l10-5 10 5Z" fill="#97683e"/><path d="M5 22h14M5 7v3m14-3v3"/></svg>
  </button>
@@ -67,6 +72,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <script src="audio.js?v=16"></script>
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=151"></script>
+<script src="hedgehogs.js?v=19"></script>
 <script src="siege.js?v=19"></script>
 <script src="frontier.js?v=19"></script>
 <script src="navigation.js?v=19"></script>
@@ -155,6 +161,7 @@ function drawRoads(g,x,y,size,detail){
  }
  g.restore();
 }
+const hedges=createHedges();
 const siege=createSiege(Castle.corners,KX,KY),frontier=createFrontier(siege.camps,rand);
 function densityAt(x,y){return (.87+Math.sin(x*.003)*Math.cos(y*.005))+(frontier.woods(x,y)?1:0);}
 function occupied(x,y){return (x>4400&&frontier.reserved(x,y,36))|| nearTrail(x,y,72+85*Math.exp(-(((x-2380)/400)**2)))|| (x>KX-750&&x<KX+750&&y>KY-680&&y<KY+680)||Math.abs(x-riverX(y))<119||(x<ENTRY&&Math.abs(y-mainY(x))<104+165*Math.exp(-(((x-4950)/385)**2)))||(x>400&&x<2350&&Math.abs(y-roadY(x))<235);}
@@ -491,9 +498,10 @@ function sync(){
   $("wave").disabled=!!wait||active||ended||paused;
  }
  const total=remaining+foes.length;
- if(ui.selected===selected&&ui.left===left&&ui.to===work?.to&&ui.level===l&&ui.gold===resources.gold&&ui.day===day&&ui.active===active&&
+ const health=Math.ceil(selected?.hp||0);
+ if(ui.health===health&&ui.selected===selected&&ui.left===left&&ui.to===work?.to&&ui.level===l&&ui.gold===resources.gold&&ui.day===day&&ui.active===active&&
     ui.ended===ended&&ui.paused===paused&&ui.mode===mode&&ui.total===total&&ui.posts===posts.length)return;
- ui.selected=selected;ui.left=left;ui.to=work?.to;ui.level=l;ui.gold=resources.gold;ui.day=day;ui.active=active;
+ ui.health=health;ui.selected=selected;ui.left=left;ui.to=work?.to;ui.level=l;ui.gold=resources.gold;ui.day=day;ui.active=active;
  ui.ended=ended;ui.paused=paused;ui.mode=mode;ui.total=total;ui.posts=posts.length;
  $("round").textContent=day>30?"Волна "+day+" / ∞":"Волна "+day+"/30";
  $("hordeCount").textContent="Орда: "+(active?total:waveSize());
@@ -505,6 +513,34 @@ function sync(){
  $("context").hidden=!selected&&!mode;
  if(mode)$("inspect").textContent="Башня · "+levels[0].cost+" золота";
  $("upgrade").hidden=!selected||l===5||!!work;
+ const placing=mode==="hedge",barrier=selected?.type==="hedge";
+ $("hedge").className=placing?"active":"";
+ $("hedge").setAttribute("aria-pressed",String(placing));
+ $("context").classList.toggle("barrier",!!barrier||placing);
+ $("install").hidden=$("rotate").hidden=!placing;
+ $("fix").hidden=$("scrap").hidden=!barrier||!!work;
+ if(placing){
+  $("inspect").textContent="Ёж · Выбери место";
+  $("install").textContent="Поставить · 25";
+  $("install").disabled=resources.gold<25;
+  return;
+ }
+ if(barrier){
+  const v=hedges.levels[l],next=hedges.levels[l+1];
+  if(work){
+   $("inspect").textContent=work.waiting?"Площадка занята ордой":(work.fix?"Ремонт":"Сборка ежа")+" · "+(left/10).toFixed(1)+" с";
+  }else{
+   $("inspect").textContent=v.name+" · Ур. "+l+" · "+health+" / "+v.hp+" HP"+(l===5?" · Урон 5/с":"");
+   const cost=hedges.repairCost(selected);
+   $("fix").textContent=cost?"Ремонт · "+cost:"Цел";
+   $("fix").disabled=!cost||resources.gold<cost;
+   if(next){
+    $("upgrade").textContent="Улучшить · "+next.cost;
+    $("upgrade").disabled=resources.gold<next.cost;
+   }
+  }
+  return;
+ }
  if(work){
   $("upgrade").disabled=true;
   const task=work.to===1?"Строительство":"Улучшение "+l+" → "+work.to;
@@ -522,6 +558,7 @@ function sync(){
 }
 function place(x,y){
  if(ended)return;
+ if(mode==="hedge"){hover=[Math.round(x/20)*20,Math.round(y/20)*20];return;}
  if(!mode){
   const dx=(x-KX)/fortScale,dy=(y-KY)/fortScale;
   for(const side of siege.walls){
@@ -533,7 +570,7 @@ function place(x,y){
     return;
    }
   }
-  selected=buildings.filter(b=>b.type==="tower").sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y)).find(b=>Math.hypot(x-b.x,y-b.y)<Math.max(24,16/z))||null;
+  selected=buildings.filter(b=>b.type==="tower").concat(hedges.list).sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y)).find(b=>Math.hypot(x-b.x,y-b.y)<Math.max(24,16/z))||null;
   sync();return;
  }
  if(resources.gold<levels[0].cost){message("Недостаточно золота для башни.");return;}
@@ -548,11 +585,11 @@ function place(x,y){
  mode=hover=null;message("Строительство началось · 6 с.",tower);sync();
 }
 // Use the very same cell seeds as terrain, including the decorative shrubs.
-function clearGround(x,y){
+function clearGround(x,y,road=false){
  if(x<55||x>MW-55||y<55||y>MH-55||x<riverX(y)+150)return false;
  if(frontier.reserved(x,y,38))return false;
  if(cliffs.some(b=>Math.abs(x-b.x)<b.w+40&&Math.abs(y-b.y)<b.h*.92+42))return false;
- if(nearTrail(x,y,57))return false;
+ if(!road&&nearTrail(x,y,57))return false;
  for(let j=Math.floor((y-100)/160);j<=Math.floor((y+100)/160);j++){
   for(let i=Math.floor((x-100)/160);i<=Math.floor((x+100)/160);i++){
    const a=i*160,b=j*160,t=rand(Math.imul(i,73471)^Math.imul(j,137631)^160);
@@ -569,11 +606,44 @@ function clearGround(x,y){
  return true;
 }
 function canBuild(x,y){
- return resources.gold>=levels[0].cost&&clearGround(x,y)&&Math.hypot(x-KX,y-KY)>475&&
+ return hedges.list.every(b=>Math.hypot(x-b.x,y-b.y)>60)&&resources.gold>=levels[0].cost&&clearGround(x,y)&&Math.hypot(x-KX,y-KY)>475&&
  (x>ENTRY+40||Math.abs(y-mainY(x))>87)&&buildings.every(b=>Math.hypot(x-b.x,y-b.y)>(b.type==="tower"?55:70))&&foes.every(f=>Math.hypot(x-f.x,y-f.y)>70);
 }
+function validHedge(x,y){
+ return clearGround(x,y,true)&&Math.hypot(x-KX,y-KY)>475&&
+  buildings.every(b=>Math.hypot(x-b.x,y-b.y)>(b.type==="tower"?60:76))&&
+  hedges.list.every(b=>Math.hypot(x-b.x,y-b.y)>=60)&&
+  foes.every(f=>Math.hypot(x-f.x,y-f.y)>48);
+}
+$("hedge").onclick=()=>{
+ selected=null;mode=mode==="hedge"?null:"hedge";
+ hover=mode?[Math.round(cx/20)*20,Math.round(cy/20)*20]:null;
+ message("");sync();
+};
+$("rotate").onclick=()=>hedges.rotate();
+$("install").onclick=()=>{
+ if(mode!=="hedge"||!hover||resources.gold<25||ended)return;
+ if(!validHedge(...hover)){message("Нужна свободная площадка вне крепости.");return;}
+ resources.gold-=25;
+ selected=hedges.build(...hover);mode=hover=null;message("");sync();
+};
+$("fix").onclick=()=>{
+ if(selected?.type!=="hedge"||selected.work||ended)return;
+ const cost=hedges.repairCost(selected);
+ if(!cost||resources.gold<cost)return;
+ resources.gold-=cost;hedges.start(selected,selected.level,true);sync();
+};
+$("scrap").onclick=()=>{
+ if(selected?.type!=="hedge"||selected.work||ended)return;
+ hedges.remove(selected);selected=null;sync();
+};
 $("upgrade").onclick=()=>{
  if(!selected||ended||selected.work)return;
+ if(selected.type==="hedge"){
+  const next=hedges.levels[selected.level+1];
+  if(!next||resources.gold<next.cost)return;
+  resources.gold-=next.cost;hedges.start(selected,selected.level+1);sync();return;
+ }
  const next=levels[selected.level];
  if(!next||resources.gold<next.cost)return;
  if(!construction.start(selected,selected.level+1))return;
@@ -582,7 +652,7 @@ $("upgrade").onclick=()=>{
 };
 const construction=createConstruction(paintTower,visible);
 const impacts=createImpacts();
-function newGame(){renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=rand(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
+function newGame(){hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=rand(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
 function defeat(){
  ended=true;active=false;mode=hover=selected=null;
  Sound.stop();pts.clear();gesture=null;
@@ -1105,7 +1175,7 @@ function standard(torn,fall,rank=ranks.hall){
 function keep(){
  c.save();c.translate(KX,KY);
  c.save();c.scale(fortScale,fortScale);
- curtainWall();wallFootings();innerCourt();innerDefences();wallSteps();siege.scars(c);
+ curtainWall();wallFootings();innerCourt();innerDefences();wallSteps();
  c.restore();c.translate(gateX-KX,0);c.scale(fortScale,gateScale);westGate();
  c.restore();
  for(const [x,y] of Castle.corners){
@@ -1172,12 +1242,16 @@ for(let j=0;j<=MH/160;j++)for(let i=0;i<=MW/160;i++){
 const nav=createNavigation({siege,frontier,fixed,dist,cols,cell,gx,gy,offsets,queue,X:KX,Y:KY});
 let sources=[],posts=[],front=0,dangerX=0;
 let moveSerial=0,travelTime=0,lastMove=1/60;
+function updateHedgeRoutes(){
+ nav.obstacles(hedges.list);
+ for(const f of foes){f.recover=0;f.best=Infinity;f.repath=true;}
+}
 function routes(){
  dist.fill(0);
  for(let i=0;i<fixed.length;i++)if(fixed[i])dist[i]=-1;
  for(const b of buildings)block(dist,b.x,b.y,b.type==='tower'?26:42,b.type==='tower'?26:40);
  nav.geometry(fortScale,gateHP,day);
- nav.flood();
+ nav.flood();nav.remember();nav.obstacles(hedges.list);
  sources=[[],[],[]];
  for(let i=0;i<dist.length;i++){
   if(dist[i]<=0)continue;
@@ -1230,7 +1304,7 @@ function spawn(){
  const dirs=siege.directions(day),side=dirs[n%dirs.length];
  const pool=side===3?sources[Math.floor(n/dirs.length)%3]:nav.pools[side];
  let i=pool[Math.floor(random()*pool.length)];
- for(let tries=0;!crowd.fits(null,gx(i),gy(i),13);tries++){
+ for(let tries=0;dist[i]<=0||!crowd.fits(null,gx(i),gy(i),13);tries++){
   if(tries>30){spawned--;return false;}
   i=pool[Math.floor(random()*pool.length)];
  }
@@ -1271,7 +1345,18 @@ function planMove(f,dt){
   f.since=clock;f.speed=0;f.attack=.15+.15*Math.sin(clock*7+f.phase);
   f.dir=Math.atan2(KY-f.y,KX-f.x);
   const damage=(f.kind==="orc"?42:24)*dt;
-  if(goal===9)hallHP=Math.max(0,hallHP-damage);
+  if(goal===10){
+   const b=nav.attacks[id];
+   if(b.hp<=0)return;
+   f.dir=Math.atan2(b.y-f.y,b.x-f.x);
+   if(b.level===5&&f.hp>0){
+    f.hp-=5*dt;
+    if(f.hp<=1e-8){f.hp=0;impacts.hit(f,clock,f.x-b.x,f.y-b.y,true);reward(f);}
+   }
+   b.hp-=damage;
+   if(b.hp<=0){hedges.remove(b);if(selected===b)selected=null;}
+  }
+  else if(goal===9)hallHP=Math.max(0,hallHP-damage);
   else if(goal===4){
    gateHP=Math.max(0,gateHP-damage);
    if(!gateHP){routes();message("Ворота пали. Защитите ратушу!");}
@@ -1354,6 +1439,7 @@ function advance(dt){
 
  }
 }
+function reward(f){Sound.play(f.kind,f);resources.gold+=2;earn+=2;cleared++;}
 function shoot(dt){
  for(const b of posts){
   if(b.work)continue;
@@ -1395,7 +1481,7 @@ function shoot(dt){
   if(a.t<a.duration)continue;
   const f=a.f;f.reserved-=a.damage;Sound.landed(a);
   if(f.hp>0)impacts.hit(f,clock,a.dx,a.dy,f.hp<=a.damage);
-  if(f.hp>0&&(f.hp-=a.damage)<=0){Sound.play(f.kind,f);resources.gold+=2;earn+=2;cleared++;}
+  if(f.hp>0&&(f.hp-=a.damage)<=0)reward(f);
   const last=arrows.pop();
   if(i<arrows.length)arrows[i]=last;
   a.f=null;if(spareArrows.length<256)spareArrows.push(a);
@@ -1442,7 +1528,10 @@ function update(dt){if(paused||ended)return;clock+=dt;impacts.tick(clock);
  // Waves already scale the number of 60 Hz simulation steps. Between
  // waves scale only construction so the rest of the world keeps its pace.
  const repaired=siege.advance(active?1:rate);
- if(repaired){wallHP=siege.lowest;castleLayers.clear();routes();refreshWalls();if(council.open){refreshWalls();development.render(ranks,resources.gold,active,renovation.jobs);}}
+ if(repaired){wallHP=siege.lowest;routes();refreshWalls();if(council.open){refreshWalls();development.render(ranks,resources.gold,active,renovation.jobs);}}
+ const beforeShots=cleared;
+ hedges.advance(active?1:rate,foes);
+ if(hedges.changed())updateHedgeRoutes();
  construction.advance(active?1:rate);
  if(renovation.advance(active?1:rate,ranks)){
   setCastle();routes();
@@ -1475,14 +1564,14 @@ if(active){
   }
   lastMove=travelTime;
   advance(lastMove);travelTime=0;
+  if(hedges.changed())updateHedgeRoutes();
   wallHP=siege.lowest;
-  if(siege.changed())castleLayers.clear();
+
  }
  if(lab&&hallHP<=0){ended=true;return;}
  if(hallHP<=0){Sound.stop();collapse();}
  destruction.damage(gateHP/gateMax,hallHP/hallMax);
  if(ended)return;
- const beforeShots=cleared;
  shoot(dt);
  if(cleared!==beforeShots){
   let live=0;
@@ -1590,6 +1679,9 @@ function fortress(){
   }finally{c=front;}
  }
  c.drawImage(castleLayers.get(scale),KX-472,KY-472,944,944);
+ if(wallHP<wallMax){
+  c.save();c.translate(KX,KY);c.scale(fortScale,fortScale);siege.scars(c);c.restore();
+ }
  destruction.draw(c,z);
  const start=lab?performance.now():0;
  for(const guard of guards)if(visible(guard.x,guard.y))unit(guard);
@@ -1625,11 +1717,18 @@ function drawUnits(){
  c.save();c.resetTransform();c.drawImage(frozenView.image,0,0);c.restore();
 }
 function draw(){c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-cx,-cy);landscape();Atmosphere.land(c,cx,cy,z,W,H,paintTree);
-if(selected){ellipse(c,selected.x,selected.y,levels[selected.level-1].range,levels[selected.level-1].range,"#f2d98922");c.strokeStyle="#f2d989";c.lineWidth=1/z;c.stroke();}
+if(selected?.type==="tower"){ellipse(c,selected.x,selected.y,levels[selected.level-1].range,levels[selected.level-1].range,"#f2d98922");c.strokeStyle="#f2d989";c.lineWidth=1/z;c.stroke();}
 if(visible(KX,KY,472)){fortress();siege.effects(c,fortScale);}for(const b of buildings)if(visible(b.x,b.y))building(b);
+for(const b of hedges.debris)if(visible(b.x,b.y))hedges.draw(c,b,z);
+for(const b of hedges.list)if(visible(b.x,b.y))hedges.draw(c,b,z);
 impacts.ground(c,clock,z,visible,Characters.fallen);drawUnits();impacts.air(c,clock,z,visible);
 construction.particles(c,z);
-if(selected?.work)construction.progress(c,selected,z);
+if(selected?.type==="tower"&&selected.work)construction.progress(c,selected,z);
+if(mode==="hedge"&&hover){
+ const [x,y]=hover,valid=validHedge(x,y);
+ c.save();c.globalAlpha=.78;hedges.draw(c,{x,y,level:1,angle:hedges.angle},z,true);c.restore();
+ c.lineWidth=2/z;c.strokeStyle=valid?"#c8ed9c":"#ff8b67";c.strokeRect(x-30,y-30,60,60);
+}else
 if(mode&&hover){c.globalAlpha=.6;building({type:mode,x:hover[0],y:hover[1]});c.globalAlpha=1;c.strokeStyle=canBuild(...hover)?"#dce4a8":"#bc7764";c.lineWidth=2;c.strokeRect(hover[0]-19,hover[1]-19,38,38);}c.restore();Atmosphere.sky(c,W,H,D,cx,cy,z);}
 function zoom(n,x=W/2,y=H/2){let a=world(x,y);z=Math.max(minimum(),Math.min(4,n));cx=a[0]-(x-W/2)/z;cy=a[1]-(y-H/2)/z;clamp();}
 let rate=2,accumulator=0;
@@ -1730,7 +1829,7 @@ $("wave").onclick=wave;
 let pts=new Map(),gesture=null;
 function pos(e){let rect=cv.getBoundingClientRect();return {x:e.clientX-rect.left,y:e.clientY-rect.top};}
 function start(id,p){if(ended)return;pts.set(id,p);if(pts.size===1)gesture={x:p.x,y:p.y,moved:false};else if(gesture)gesture.moved=true;}
-function move(id,p){if(!pts.has(id))return;let before=[...pts.values()];pts.set(id,p);let after=[...pts.values()];if(after.length===1){let dx=p.x-before[0].x,dy=p.y-before[0].y;if(gesture&&Math.hypot(p.x-gesture.x,p.y-gesture.y)>7)gesture.moved=true;if(gesture&&gesture.moved){cx-=dx/z;cy-=dy/z;clamp();}if(mode)hover=world(p.x,p.y);}else if(after.length===2){let a=Math.hypot(before[0].x-before[1].x,before[0].y-before[1].y),b=Math.hypot(after[0].x-after[1].x,after[0].y-after[1].y);if(a>5&&b>5){
+function move(id,p){if(!pts.has(id))return;let before=[...pts.values()];pts.set(id,p);let after=[...pts.values()];if(after.length===1){let dx=p.x-before[0].x,dy=p.y-before[0].y;if(gesture&&Math.hypot(p.x-gesture.x,p.y-gesture.y)>7)gesture.moved=true;if(gesture&&gesture.moved){cx-=dx/z;cy-=dy/z;clamp();}if(mode==="tower")hover=world(p.x,p.y);}else if(after.length===2){let a=Math.hypot(before[0].x-before[1].x,before[0].y-before[1].y),b=Math.hypot(after[0].x-after[1].x,after[0].y-after[1].y);if(a>5&&b>5){
  const x=(before[0].x+before[1].x)/2,y=(before[0].y+before[1].y)/2;
  zoom(z*b/a,x,y);
  cx+=(x-(after[0].x+after[1].x)/2)/z;
@@ -1739,7 +1838,7 @@ function move(id,p){if(!pts.has(id))return;let before=[...pts.values()];pts.set(
 }}}
 function end(id,p,cancel){if(pts.size===1&&gesture&&!gesture.moved&&!cancel)place(...world(p.x,p.y));pts.delete(id);if(!pts.size)gesture=null;}
 cv.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")return;start(e.pointerId,pos(e));try{cv.setPointerCapture(e.pointerId);}catch(_){}});
-cv.addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;if(pts.has(e.pointerId))move(e.pointerId,pos(e));else if(mode)hover=world(pos(e).x,pos(e).y);});
+cv.addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;if(pts.has(e.pointerId))move(e.pointerId,pos(e));else if(mode==="tower")hover=world(pos(e).x,pos(e).y);});
 for(const k of ["pointerup","pointercancel"])cv.addEventListener(k,e=>{if(e.pointerType!=="touch")end(e.pointerId,pos(e),k==="pointercancel");});
 for(const k of ["touchstart","touchmove","touchend","touchcancel"])cv.addEventListener(k,e=>{e.preventDefault();for(const a of Array.from(e.changedTouches)){let p=pos(a);if(k==="touchstart")start(a.identifier,p);else if(k==="touchmove")move(a.identifier,p);else end(a.identifier,p,k==="touchcancel");}},{passive:false});
 cv.addEventListener("wheel",e=>{e.preventDefault();let p=pos(e);zoom(z*Math.exp(-e.deltaY*.0015),p.x,p.y);},{passive:false});

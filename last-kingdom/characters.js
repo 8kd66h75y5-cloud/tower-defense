@@ -139,7 +139,8 @@ const Characters=(()=>{
    if(turn>Math.PI)turn-=2*Math.PI;
    if(turn< -Math.PI)turn+=2*Math.PI;
    const id=frame(f,t),heading=angle+turn*(1-alpha);
-   if(body===1&&near===0){
+   if(near===0){
+    c.globalAlpha=body;
     const dir=Math.round(heading*(16/Math.PI))&31,w=40*s.size;
     c.drawImage(headings(s),dir*40,(id>>1)*40,40,40,x-w/2,y-w/2,w,w);
     continue;
