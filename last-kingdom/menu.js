@@ -4,21 +4,27 @@ const Menu=(()=>{
  let state="menu";
  const dialog=get("options");
  Settings.mount(get("preferences"));
- function show(settings){
-  get("preferences").hidden=get("files").hidden=!settings;
-  get("story").hidden=settings;
-  get("heading").textContent=settings?"Настройки":"Об игре";
-  dialog.hidden=false;
+ let section;
+ function show(id){
+  section=id;
+  get("preferences").hidden=id!=="settings";
+  get("files").hidden=id==="about";
+  get("story").hidden=id!=="about";
+  get("loadSlot").hidden=id!=="load";
+  get("heading").textContent={load:"Загрузить",settings:"Настройки",about:"Об игре"}[id];
+  dialog.hidden=false;dialog.scrollTop=0;
   get("home").hidden=true;
   get("back").focus({preventScroll:true});
  }
  function close(){
   dialog.hidden=true;get("home").hidden=false;
-  get(get("preferences").hidden?"about":"settings").focus({preventScroll:true});
+  get(section).focus({preventScroll:true});
  }
  get("back").onclick=close;
- get("about").onclick=()=>show(false);
- get("settings").onclick=()=>show(true);
+ for(const id of ["load","about","settings"])get(id).onclick=()=>show(id);
+ get("menu").addEventListener("click",e=>{
+  if(e.target.closest("button"))Sound.menuClick();
+ },true);
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!dialog.hidden)close();});
  let refresh;
  function start(enter,saves,notify){
@@ -32,6 +38,8 @@ const Menu=(()=>{
     const t=Math.floor(d.played),pad=n=>String(n).padStart(2,"0");
     get("summary").textContent="Волна "+d.day+" · Золото "+d.gold+"\nЦитадель "+d.ranks.hall+" · "+Math.floor(t/3600)+":"+pad(Math.floor(t/60)%60)+":"+pad(t%60);
    }
+   get("slotDetails").textContent=d?get("summary").textContent:"На устройстве пока нет сохранения.";
+   get("openSlot").hidden=!d;
    get("record").textContent="Рекорд по волнам — "+saves.best;
    get("fileStatus").textContent=saves.warning;
    if(saves.warning)notify(saves.warning);
@@ -51,7 +59,7 @@ const Menu=(()=>{
     if(ok)get("fileStatus").textContent="Сохранение загружено. Волна "+d.day;
    }catch(error){get("fileStatus").textContent=error.message;}
   };
-  get("continue").onclick=()=>{if(saves.data)launch(saves.data);};
+  get("openSlot").onclick=get("continue").onclick=()=>{if(saves.data)launch(saves.data);};
   get("play").onclick=()=>{
    if(saves.exists&&!confirm("Удалить текущее прохождение и начать заново?"))return;
    launch(null);
@@ -59,10 +67,14 @@ const Menu=(()=>{
   function launch(data){
    if(state!=="menu")return;
    state="fade";
+   Sound.menuFade();
+   get("menu").classList.add("departing");
    const shade=get("curtain");
    shade.className="dark";
    setTimeout(()=>{
     get("menu").hidden=true;
+    get("menu").classList.remove("departing");
+    dialog.hidden=true;get("home").hidden=false;
     document.body.classList.remove("intro");
     enter(data);
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -73,7 +85,7 @@ const Menu=(()=>{
   };
  }
  function home(){
-  state="menu";document.body.classList.add("intro");
+  state="menu";Sound.menuReturn();document.body.classList.add("intro");
   get("menu").hidden=false;refresh();get(get("continue").disabled?"play":"continue").focus({preventScroll:true});
  }
  return {start,home,get active(){return state!=="game";}};

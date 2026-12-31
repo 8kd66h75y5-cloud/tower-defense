@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 202">
+ <defs>
+  <linearGradient id="ore" x2="0" y2="1">
+   <stop stop-color="#95714a"/><stop offset=".18" stop-color="#ebd5a5"/><stop offset=".43" stop-color="#c5a06e"/><stop offset=".52" stop-color="#8f693e"/><stop offset=".73" stop-color="#e6c691"/><stop offset="1" stop-color="#916437"/>
+  </linearGradient>
+  <filter id="patina" x="-4%" y="-8%" width="108%" height="116%" color-interpolation-filters="sRGB">
+   <feTurbulence baseFrequency=".46 .67" numOctaves="3" seed="18" result="dust"/>
+   <feColorMatrix in="dust" values=".72 0 0 0 .58 .72 0 0 0 .58 .72 0 0 0 .58 0 0 0 0 1" result="grain"/>
+   <feComposite in="grain" in2="SourceGraphic" operator="in" result="flecks"/>
+   <feBlend in="SourceGraphic" in2="flecks" mode="multiply"/>
+  </filter>
+  <path id="wing" d="M167 47Q151 42 143 26Q127 29 99 19Q112 32 139 32L142 36Q124 36 114 32Q122 41 145 41L149 45L130 44Q141 51 155 50L162 54Z"/>
+  <path id="rule" d="M9 102L70 101L80 96L90 102L80 108L70 103ZM78 102L81 104L84 102L81 100Z" fill-rule="evenodd"/>
+ </defs>
+ <g fill="url(#ore)" stroke="#efcb8f" stroke-width=".48" filter="url(#patina)">
+  <use href="#wing"/><use href="#wing" transform="translate(360) scale(-1 1)"/>
+  <path d="M180 1L186 11L180 20L174 11ZM149 16L169 31L180 14L191 31L211 16L201 46Q180 40 159 46ZM162 29L166 40L173 38ZM198 29L194 40L187 38ZM180 25L176 32L180 38L184 32Z" fill-rule="evenodd"/>
+  <path d="M158 50Q180 43 202 50L201 54Q180 49 159 54ZM167 56L176 55L180 65L184 55L193 56L180 73Z"/>
+  <use href="#rule"/><use href="#rule" transform="translate(360) scale(-1 1)"/>
+  <!-- Cut capitals, drawn specifically for the title -->
+  <path d="M100 78L121 78L115 83V122H130L138 111L135 127H99L105 122V83Z
+   M134 127L140 122L158 76L178 122L183 127H162L167 122L163 112H147L144 122L149 127ZM149 107H161L155 91Z
+   M215 79V93Q211 81 201 81Q191 81 191 89C191 98 218 99 218 114Q218 131 194 128L184 126L182 111Q189 125 200 124Q210 124 209 117C209 108 183 106 183 91Q183 73 211 78Z
+   M222 77L226 78H257L262 77V92L256 83H247V122L253 127H231L237 122V83H228L221 92Z" fill-rule="evenodd"/>
+  <path d="M1 138H24L19 143V165L40 143L35 138H55L47 143L27 163L50 190L57 196H34L37 192L19 170V191L25 196H1L8 191V143Z
+   M57 138H81L75 143V191L81 196H57L63 191V143Z
+   M83 138H99L130 177V143L124 138H142L136 143V198L96 150V191L102 196H84L90 191V145Z
+   M194 140V156Q183 134 165 145C151 155 154 191 178 192L185 190V173L177 168H201L196 173V192C157 211 133 176 149 150Q162 131 194 140Z
+   M201 138H224C264 138 263 196 224 196H201L207 191V143ZM219 143V191H224C246 191 246 143 224 143Z
+   M279 136C316 136 316 198 279 198C242 198 242 136 279 136ZM279 141C258 141 259 193 279 193C299 193 300 141 279 141Z
+   M304 138H320L334 174L349 138H360L356 143L358 191L360 196H341L347 191L345 155L329 197L313 155L311 191L316 196H300L305 191L308 144Z" fill-rule="evenodd"/>
+ </g>
+</svg>

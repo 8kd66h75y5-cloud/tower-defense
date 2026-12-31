@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.21</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Last Kingdom — v0.0.21.1</title>
+<link rel="preload" href="valley.webp" as="image">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}
 #game{height:100dvh}
@@ -14,7 +15,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 #loss dd{margin:0;color:#ffe1a3;font-variant-numeric:tabular-nums;text-align:right}
 #loss button{font-size:13px;margin:2px;padding:9px}
 #again{background:#886333;border-color:#cba973}
-</style><link rel="stylesheet" href="hud.css?v=21"><link rel="stylesheet" href="menu.css?v=20"></head><body class="intro">
+</style><link rel="stylesheet" href="hud.css?v=21"><link rel="stylesheet" href="menu.css?v=21.1"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
 <div id="top">
  <div id="stats"><span id="coins" title="Золото"><span id="gold"></span></span><span id="round"></span><span id="hordeCount"></span></div>
@@ -58,15 +59,28 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  </button>
 </div>
 <section id="menu" aria-label="Главное меню">
+ <div id="vista" aria-hidden="true">
+  <div id="land"><img src="valley.webp" alt="" fetchpriority="high"><canvas id="breeze"></canvas></div>
+ </div>
  <div id="home">
-  <header id="brand"><h1>LAST KINGDOM</h1><p>AGE OF SIEGE</p></header>
-  <nav id="actions"><button id="continue" disabled>Продолжить</button>
+  <header id="brand"><h1><img src="regalia.svg" alt="LAST KINGDOM"></h1>
+   <span id="version">v0.0.21.1</span></header>
+  <nav id="actions" aria-label="Игра">
+   <button id="continue" disabled>Продолжить</button>
+   <button id="play">Новая игра</button>
+   <button id="load">Загрузить</button>
+   <div class="filigree" aria-hidden="true"><i></i></div>
+   <button id="settings">Настройки</button>
+   <button id="about">Об игре</button>
+  </nav>
   <div id="summary" hidden></div>
-  <button id="play">Новая игра</button><button id="settings">Настройки</button><button id="about">Об игре</button></nav>
  </div>
  <section id="options" hidden aria-labelledby="heading">
   <h2 id="heading"></h2>
   <div id="preferences"></div>
+  <div id="loadSlot" hidden><p id="slotDetails"></p>
+   <button id="openSlot">Продолжить</button>
+  </div>
   <section id="files"><h3>Сохранение игры</h3>
    <button id="export">Экспорт</button> <button id="import">Импорт</button>
    <input type="file" id="file" accept=".json,application/json" hidden>
@@ -79,7 +93,6 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
   </div>
   <button id="back">Назад</button>
  </section>
- <span id="version">v0.0.21</span>
 </section>
 <dialog id="loss" aria-labelledby="fallen">
  <h2 id="fallen">КОРОЛЕВСТВО ПАЛО</h2>
@@ -93,7 +106,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <div id="curtain"></div>
 <script src="settings.js?v=8"></script>
 <script src="enemies.js?v=21"></script>
-<script src="audio.js?v=21"></script>
+<script src="audio.js?v=21.1"></script>
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=151"></script>
 <script src="hedgehogs.js?v=19.1"></script>
@@ -111,7 +124,8 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <script src="effects.js?v=14"></script>
 <script src="construction.js?v=16"></script>
 <script src="save-system.js?v=20"></script>
-<script src="menu.js?v=20"></script>
+<script src="panorama.js?v=21.1"></script>
+<script src="menu.js?v=21.1"></script>
 <script>
 (function(){"use strict";
 const $=id=>document.getElementById(id),cv=$("game");let c=cv.getContext("2d");if(!c){$("diag").textContent="Canvas недоступен";return;}
@@ -2009,6 +2023,10 @@ function setupSaves(){
 }
 
 function frame(t){
+ if(!lab&&!$("menu").hidden){
+  Panorama.frame(t);prev=0;
+  requestAnimationFrame(frame);return;
+ }
  const elapsed=prev?Math.min(.15,Math.max(0,(t-prev)/1000)):0;
  prev=t;
  if(!paused&&!ended&&!Menu.active)played+=elapsed;
@@ -2056,7 +2074,7 @@ window.addEventListener("resize",()=>{
 resize();
 if(lab)initLab();
 else{
- newGame();compose();Atmosphere.update(0,0);draw();
+ newGame();compose();Atmosphere.update(0,0);
  setupSaves();
 }
 $("diag").style.display="none";requestAnimationFrame(frame);

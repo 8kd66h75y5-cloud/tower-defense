@@ -177,6 +177,57 @@ const Sound=(()=>{
   siegeSounds(pcm,hz);
   if(pendingHorn){const cue=pendingHorn;pendingHorn=false;play(cue);}
  }
+ // The menu shares the unlocked context, limiter and existing volume buses.
+ let inMenu=true,score=null,music=null,loading=false,nextCue=0,nextTown=0;
+ function menuStart(){
+  if(!ctx||!inMenu||!cfg.sound||music)return;
+  if(!score){
+   if(loading)return;
+   loading=true;
+   fetch("vigil.mp3").then(r=>r.arrayBuffer()).then(bytes=>
+    ctx.decodeAudioData(bytes,b=>{score=b;loading=false;menuStart();},()=>{loading=false;})
+   ).catch(()=>{loading=false;});
+   return;
+  }
+  const src=ctx.createBufferSource(),gain=channel(ambient);
+  src.buffer=score;src.loop=true;src.connect(gain);src.start();
+  music={src,gain};smooth(gain.gain,.56,.63);
+  src.onended=()=>{src.disconnect();gain.disconnect();};
+ }
+ function menuFade(){
+  inMenu=false;
+  if(!ctx)return;
+  if(music){
+   smooth(music.gain.gain,0,.14);music.src.stop(ctx.currentTime+.75);music=null;
+  }
+  smooth(wildlife.gain,0,.11);
+  for(const name in beds)smooth(beds[name].gain.gain,0,.15);
+ }
+ function menuReturn(){
+  inMenu=true;nextCue=0;menuStart();
+ }
+ function cue(buffer,dest,amount,rate){
+  const node=ctx.createBufferSource(),gain=channel(dest);
+  node.buffer=buffer;node.playbackRate.value=rate;gain.gain.value=amount;
+  node.connect(gain);node.onended=()=>{node.disconnect();gain.disconnect();};node.start();
+ }
+ function menuClick(){
+  if(ctx&&cfg.sound&&cfg.effects)cue(takesByEvent.timber[0],effects,.32,1.8);
+ }
+ function menuMix(){
+  if(!ctx||!inMenu||!cfg.sound||ctx.state!=="running"||ctx.currentTime<nextCue)return;
+  const now=ctx.currentTime;nextCue=now+.65;
+  smooth(wildlife.gain,.5,.5);
+  for(const name in beds){
+   const gain=name==="wind"?.21:name==="leaves"?.08:0;
+   smooth(beds[name].gain.gain,gain,.7);
+  }
+  if(now>=birdAt&&bank){birdAt=now+random(6,14);play("birds");}
+  if(now>=nextTown){
+   nextTown=now+random(3,8);
+   cue(takesByEvent.hammer[1],wildlife,.15,random(.74,.97));
+  }
+ }
  function unlock(){
   if(document.hidden||document.getElementById("resumeGame")?.open)return;
   if(!cfg.sound)return;
@@ -211,6 +262,7 @@ const Sound=(()=>{
    }
   }
   if(ctx.state!=="running")ctx.resume().catch(()=>{});
+  if(document.body.classList.contains("intro"))menuStart();
  }
  function play(name,at=null,duration=0){
   if(!ctx||!cfg.sound||document.hidden)return;
@@ -343,5 +395,5 @@ const Sound=(()=>{
   else if(ctx)unlock();
  });
  function suspend(){if(ctx)ctx.suspend().catch(()=>{});}
- return {suspend,speed,unlock,listener,volume,play,mix,stop,flight,landed};
+ return {menuReturn,menuFade,menuClick,menuMix,suspend,speed,unlock,listener,volume,play,mix,stop,flight,landed};
 })();
