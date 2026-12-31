@@ -3,7 +3,7 @@
 function createDevelopment($,Castle,purchase){
  const branches=[
   ["wall","Стены",[30,60,95,145],"M2 5h4v4h4V5h4v4h4V5h4v15H2zM2 13h20M2 17h20M8 13v4m8-4v4m-4 0v3",
-   (a,b)=>"+"+(b.wall-a.wall)+" HP · Толще кладка, меньше трещин"],
+   (a,b)=>"Прочнее кладка и укрепления"],
   ["gate","Ворота",[30,55,90,140],"M3 21V10a9 9 0 0 1 18 0v11H3Zm4 0V10a5 5 0 0 1 10 0v11M12 5v16M7 12h10M7 17h10",
    (a,b)=>"+"+(b.gate-a.gate)+" HP · Шире проход, прочнее створки"],
   ["towers","Башни",[25,50,80,120],"M4 3h4v4h2V3h4v4h2V3h4v7l-3 3 2 8H5l2-8-3-3ZM5 10h14m-7 5v3",
@@ -55,7 +55,7 @@ function createDevelopment($,Castle,purchase){
      row.button.setAttribute("aria-label",row.name+" · "+text);
     }
    }
-   const value=row.key==="wall"?wall:row.key==="gate"?gate:row.key==="hall"?hall:null;
+   const value=row.key==="gate"?gate:row.key==="hall"?hall:null;
    if(value!==null){
     const text=Math.ceil(value)+" / "+row.max+" HP";
     if(row.hp.textContent!==text)row.hp.textContent=text;

@@ -7,7 +7,7 @@ function createSiege(corners,X,Y){
    angle:Math.atan2(v-y,u-x),hp:0,stage:0,repair:0,fall:0};
  });
  const walls=sides.filter(s=>s.i!==3);
- const camps=[[8010,3900],[6670,4520],[5170,4090],[0,0],[5180,920],[6680,450],[8040,1090],[8480,2480]];
+ const camps=[[8300,4420],[6390,4710],[4610,4120],[0,0],[4790,585],[7090,287],[8420,778],[8540,2910]];
  const waves=[[3],[3,5,3,1],[3,5,7,1],[3,4,5,6,7,0,1,2]];
  const directions=day=>waves[day<10?0:day<20?1:day<30?2:3];
  let max=0;
@@ -30,18 +30,8 @@ function createSiege(corners,X,Y){
    Sound.play("masonry",{x:X+s.x*scale,y:Y+s.y*scale});
   }
  }
- const price=s=>Math.ceil((max-s.hp)/20);
  function advance(ticks){
-  let closed=false;
-  for(const s of walls){
-   if(s.fall)s.fall=Math.max(0,s.fall-ticks/60);
-   if(!s.repair)continue;
-   const before=s.repair;
-   s.repair=Math.max(0,s.repair-ticks);
-   if(Math.floor(before/36)!==Math.floor(s.repair/36))Sound.play("layStone",{x:X+s.x,y:Y+s.y});
-   if(!s.repair){s.hp=max;grade(s);closed=true;}
-  }
-  return closed;
+  for(const s of walls)if(s.fall)s.fall=Math.max(0,s.fall-ticks/60);
  }
  // Cut through the cached curtain, foundation and parapet together.
  function scars(q){
@@ -71,15 +61,20 @@ function createSiege(corners,X,Y){
   }
  }
  function effects(q,scale){
-  for(const s of walls){
+  for(const s of sides){
    if(!s.repair&&!s.fall)continue;
    q.save();q.translate(X+s.x*scale,Y+s.y*scale);q.rotate(s.angle);q.scale(scale,scale);
    if(s.repair){
     const t=1-s.repair/300;
-    if(s.stage===4){
+    if(s.i===3){
+     for(let j=0;j<10;j++){
+      q.globalAlpha=Math.min(1,Math.max(0,t*14-j));
+      q.fillStyle=j%2?"#97623b":"#603e27";q.fillRect(-34+j*7,-12,6,26);
+     }
+    }else if(s.stage===4){
      for(let j=0;j<7;j++)for(let k=0;k<6;k++){
       const n=j*6+k;
-      q.globalAlpha=Math.min(1,Math.max(0,(t*48-n)/4));
+      q.globalAlpha=Math.min(1,Math.max(0,(t*192-n)/4));
       q.fillStyle=(j+k)%2?"#978f7d":"#aca693";q.fillRect(-51+k*17,54-j*9,16,8);
      }
     }
@@ -94,7 +89,7 @@ function createSiege(corners,X,Y){
    q.restore();
   }
  }
- return {sides,walls,camps,directions,price,reset,strike,advance,scars,effects,
+ return {sides,walls,camps,directions,grade,reset,strike,advance,scars,effects,
   get lowest(){let hp=max;for(const s of walls)hp=Math.min(hp,s.hp);return hp;},
-  get seconds(){let n=0;for(const s of walls)n=Math.max(n,s.repair);return Math.ceil(n/60);}};
+  get breaches(){let n=0;for(const s of walls)if(!s.hp)n++;return n;}};
 }

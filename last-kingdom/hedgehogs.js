@@ -9,10 +9,9 @@ function createHedges(){
  const list=[],debris=[],atlas=new Map(),finished=new Map();
  let dirty=false,angle=0;
  function reset(){list.length=debris.length=0;dirty=false;angle=0;}
- function repairCost(b){return Math.ceil((levels[b.level].hp-b.hp)*35/1000);}
- function start(b,to,fix=false){
-  if(b.work)return;
-  b.work={tick:0,total:(fix?3:levels[to].seconds)*60,to,fix,beat:15};
+ function start(b,to){
+  if(b.work||b.fall!==undefined||to!==b.level+1)return;
+  b.work={tick:0,total:levels[to].seconds*60,to,beat:15};
  }
  function build(x,y){
   const b={type:"hedge",x,y,angle,hp:0,level:0,work:null};
@@ -39,7 +38,7 @@ function createHedges(){
     w.waiting=true;continue;
    }
    if(!b.level)dirty=true;
-   b.hp=w.fix||!b.level?levels[w.to].hp:b.hp+levels[w.to].hp-levels[b.level].hp;
+   b.hp=!b.level?levels[w.to].hp:b.hp+levels[w.to].hp-levels[b.level].hp;
    b.level=w.to;b.work=null;
   }
   for(let i=debris.length-1;i>=0;i--){
@@ -69,7 +68,7 @@ function createHedges(){
     g.fillStyle="#543a26";g.fillRect(-10,-5,20,10);
    }
   }else if(k<4){
-   const w=[0,2.4,3.3,3.7,4.2,4.6][l],len=18+l;
+   const w=[0,1.9,2.4,2.85,3.2,3.55][l],len=18+l;
    shape([[-len,-w],[len,-w],[len,w],[-len,w]],metal?"#394046":l===1?"#704527":"#844e2c");
    shape([[-len,-w],[len,-w],[len,0],[-len,0]],metal?"#899398":l===1?"#ae7c48":"#c18a51",null);
    g.fillStyle=metal?"#cad2ce":"#e6b570";g.fillRect(-len,-w,2*len,.72);
@@ -85,7 +84,7 @@ function createHedges(){
    }
   }else{
    if(l<3){
-    g.strokeStyle="#ddba78";g.lineWidth=1.45;
+    g.strokeStyle="#ddba78";g.lineWidth=1.2;
     for(let i=0;i<3;i++){g.rotate(Math.PI/3);g.strokeRect(-5,-4,10,8);}
    }else{
     shape([[-7,-3],[0,-8],[7,-3],[7,4],[0,8],[-7,4]],royal?"#c59347":"#545856","#262729",1.3);
@@ -95,33 +94,47 @@ function createHedges(){
   }
   atlas.set(key,a);return a;
  }
+ function stage(b){
+  if(!b.level||b.hp==null)return 0;
+  const ratio=b.hp/levels[b.level].hp;
+  return ratio<=.25?3:ratio<=.5?2:ratio<=.75?1:0;
+ }
  const clamp=x=>Math.min(1,Math.max(0,x));
  // At gameplay zoom a finished obstacle needs only one draw call.
  function draw(c,b,z,preview=false){
   if(!b.work&&b.fall===undefined&&!preview&&z<1.6){
-   const key=b.level*24+Math.round(b.angle*12/Math.PI)%24;
+   const key=(b.level*4+stage(b))*24+Math.round(b.angle*12/Math.PI)%24;
    let sprite=finished.get(key);
    if(!sprite){
-    sprite=document.createElement("canvas");sprite.width=sprite.height=160;
-    const g=sprite.getContext("2d");g.setTransform(2,0,0,2,80,80);
-    paint(g,{x:0,y:0,level:b.level,angle:b.angle},2,false);
+    sprite=document.createElement("canvas");sprite.width=sprite.height=128;
+    const g=sprite.getContext("2d");g.setTransform(2,0,0,2,64,64);
+    paint(g,{x:0,y:0,level:b.level,angle:b.angle,hp:b.hp},2,false);
     finished.set(key,sprite);
    }
-   c.drawImage(sprite,b.x-40,b.y-40,80,80);return;
+   c.drawImage(sprite,b.x-32,b.y-32,64,64);return;
   }
   paint(c,b,z,preview);
  }
  function paint(c,b,z,preview){
   const w=b.work,t=w?w.tick/w.total:1,fall=b.fall||0;
   const level=b.level,next=w?w.to:level;
-  c.save();c.translate(b.x,b.y);c.rotate(b.angle);
+  c.save();c.translate(b.x,b.y);c.rotate(b.angle);c.scale(.74,.74);
+  const damage=stage(b);
   const opacity=c.globalAlpha*(1-clamp((fall-3)/2));
   c.globalAlpha=opacity*(w&&!level?clamp(t*5):1);
   c.fillStyle="#211b1769";c.beginPath();c.ellipse(3,5,24,16,.22,0,7);c.fill();
   for(let k=0;k<5;k++){
-   const p=w&&!w.fix?clamp((t-.05-.158*k)*4):1;
+   const p=w?clamp((t-.05-.158*k)*4):1;
    c.save();
    if(k>0&&k<4)c.rotate((k-1)*Math.PI/3+.12);
+   if(k>0&&k<4&&damage>=k){
+    c.rotate(k%2?.13:-.17);
+    if(k===1||k===3){
+     c.beginPath();c.rect(-30,-32,k===1?44:36,64);c.clip();
+    }else{
+     c.translate(0,5);c.scale(.72,.86);
+    }
+   }
    if(fall){
     const shift=clamp(fall*2.7);
     c.translate(shift*(k-2)*6,shift*(4+k));c.rotate((k-2)*shift*.42);c.scale(1,1-shift*.52);
@@ -134,6 +147,14 @@ function createHedges(){
     c.drawImage(part(next,k),-32,-32,64,64);
    }
    c.restore();
+  }
+  if(damage){
+   for(let j=0;j<damage*3;j++){
+    c.save();c.translate((j*23)%37-16,9+(j*13)%14);c.rotate(j*2.35);
+    c.fillStyle=level>=4?"#434849":"#583d2b";c.fillRect(-3,-1,8,2.7);
+    c.fillStyle=level>=4?"#b6b9b2":"#c89d68";c.fillRect(-3,-1,6,1);c.restore();
+   }
+   c.strokeStyle="#2a231b";c.lineWidth=1.8;c.beginPath();c.moveTo(-5,-4);c.lineTo(1,-1);c.lineTo(-2,3);c.lineTo(5,5);c.stroke();
   }
   if(w||fall&&fall<.75){
    c.globalAlpha=opacity*(w?Math.min(1,5*(1-t)):1);
@@ -149,7 +170,7 @@ function createHedges(){
   if(preview){c.globalAlpha=1;c.strokeStyle="#ffe19f";c.lineWidth=1.6/z;c.strokeRect(-27,-27,54,54);}
   c.restore();
  }
- return {levels,list,debris,advance,draw,reset,build,start,repairCost,remove,
+ return {levels,list,debris,advance,draw,reset,build,start,remove,
   get angle(){return angle;},rotate(){angle=(angle+Math.PI/12)%(2*Math.PI);},
   changed(){const result=dirty;dirty=false;return result;}};
 }

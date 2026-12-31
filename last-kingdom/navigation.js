@@ -13,15 +13,17 @@ function createNavigation({siege,frontier,fixed,dist,cols,cell,gx,gy,offsets,que
   for(const h of frontier.huts)if((x-h.x)**2+(y-h.y)**2<43*43)fixed[i]=1;
   for(const g of frontier.groups){
    const dx=x-g.x,dy=y-g.y,d=dx*dx+dy*dy;
-   if(d<900||d>125**2&&d<165**2&&dx*Math.cos(g.a)+dy*Math.sin(g.a)<0)fixed[i]=1;
+   if(d<900)fixed[i]=1;
   }
  }
+ for(const f of frontier.fences)for(let u=-f.len/2;u<=f.len/2;u+=6)
+  fixed[cell(f.x+u*Math.cos(f.a),f.y+u*Math.sin(f.a))]=1;
  const candidates=siege.camps.map(([x,y],k)=>{
   const list=[];
   if(k===3)return list;
   const a=Math.atan2(Y-y,X-x);
   for(let u=-240;u<=240;u+=20)for(let v=-240;v<=240;v+=20)
-   if(u*Math.cos(a)+v*Math.sin(a)>40&&u*u+v*v<240**2)list.push(cell(x+u,y+v));
+   if(x+u<8760&&y+v<4940&&u*Math.cos(a)+v*Math.sin(a)>40&&u*u+v*v<240**2)list.push(cell(x+u,y+v));
   return list;
  });
  function geometry(scale,gate,day){
@@ -76,6 +78,7 @@ function createNavigation({siege,frontier,fixed,dist,cols,cell,gx,gy,offsets,que
  // Cache the unobstructed field. A changed hedge touches only its footprint
  // and frontier. All creatures reuse one detour flood per batch of changes.
  const base=new Int32Array(dist.length),baseGoals=new Int8Array(dist.length);
+ const detour=new Int32Array(dist.length);
  const owners=new Array(dist.length),attacks=new Array(dist.length);
  const footprints=[],contacts=[];
  function remember(){base.set(dist);baseGoals.set(targets);}
@@ -92,20 +95,21 @@ function createNavigation({siege,frontier,fixed,dist,cols,cell,gx,gy,offsets,que
     if(base[id]>0){owners[id]=b;footprints.push(id);}
    }
   }
-  if(!footprints.length){dist.set(base);return;}
+  if(!footprints.length){dist.set(base);detour.set(base);return;}
   for(let i=0;i<dist.length;i++)dist[i]=base[i]<0?-1:0;
   for(const id of footprints)dist[id]=-1;
   for(const id of surroundings)if(targets[id]!==9)targets[id]=0;
   flood();
+  detour.set(dist);
   // Prefer a short detour. A sealed pocket or a long barricade gives
   // adjacent attackers a local target, without a search per creature.
   let head=0,end=0;
   for(const id of footprints)for(let k=0;k<4;k++){
    const j=id+offsets[k];
    if(dist[j]<0||targets[j]||base[j]<=base[id])continue;
-   if(dist[j]&&dist[j]-base[j]<7)continue;
+   if(dist[j]&&dist[j]-base[j]<2)continue;
    attacks[j]=owners[id];contacts.push(j);targets[j]=10;
-   dist[j]=base[j]+6;queue[end++]=j;
+   dist[j]=base[j]+1;queue[end++]=j;
   }
   while(head<end){
    const id=queue[head++];
@@ -113,11 +117,11 @@ function createNavigation({siege,frontier,fixed,dist,cols,cell,gx,gy,offsets,que
     const j=id+offsets[k];
     // Only propagate to cells on an affected approach. Each cell
     // receives the same shortcut cost regardless of the starting edge.
-    if(base[j]===base[id]+1&&(!dist[j]||dist[j]>base[j]+6)){
-     dist[j]=base[j]+6;queue[end++]=j;
+    if(base[j]===base[id]+1&&(!dist[j]||dist[j]>base[j]+1)){
+     dist[j]=base[j]+1;queue[end++]=j;
     }
    }
   }
  }
- return {targets,pools,geometry,flood,remember,obstacles,attacks,owners};
+ return {detour,targets,pools,geometry,flood,remember,obstacles,attacks,owners};
 }
