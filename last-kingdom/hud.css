@@ -1,0 +1,60 @@
+/* Only the controls themselves intercept map gestures. */
+#top,#bottom,#council{
+ --left:max(12px,env(safe-area-inset-left));--right:max(12px,env(safe-area-inset-right));
+ --ink:#191e1bf5;--gold:#edcd8c;--line:#85734c;
+ font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none
+}
+#top,#bottom{position:absolute;left:var(--left);right:var(--right);display:flex;align-items:center;pointer-events:none}
+#top{top:calc(10px + env(safe-area-inset-top));justify-content:space-between}
+#bottom{bottom:calc(12px + env(safe-area-inset-bottom));justify-content:center;gap:7px}
+#top button,#bottom button,#council button{
+ pointer-events:auto;min-width:46px;min-height:46px;padding:0 12px;color:var(--gold);background:var(--ink);
+ border:1px solid var(--line);border-radius:11px;box-shadow:0 2px 6px #10161052,inset 0 1px #ffffff12}
+#top svg,#bottom svg,#council svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#top #stronghold,#bottom #tower{padding:0}
+#stats,#message,#context{background:var(--ink);border:1px solid #a491616e;box-shadow:0 2px 5px #10161040;border-radius:10px}
+#stats{display:flex;align-items:center;gap:11px;padding:9px 12px;font-size:13px;font-weight:600}
+#round{color:var(--gold)}
+#hordeCount{border-left:1px solid #796949;padding-left:11px}
+#message{position:absolute;top:52px;padding:6px 10px;font-size:12px;max-width:min(100%,360px)}
+#bottom #wave,#bottom #upgrade,#bottom #tower.active{background:linear-gradient(#946133,#694128);color:#fff3d4;border-color:#deb472}
+#bottom #wave{padding:0 17px;font-size:14px}
+#bottom #speed{font-size:16px}
+#bottom #tower{position:absolute;right:0;bottom:0}
+#bottom #tower.active{outline:2px solid #ffe2a4}
+#context{position:absolute;bottom:54px;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;font-size:12px;max-width:min(100%,480px)}
+#inspect{line-height:1.4}
+#context button{flex:none}
+#bottom #upgrade{font-size:12px;padding:0 8px}
+#bottom #cancel,#council #dismiss{font:24px Georgia;border:0;box-shadow:none;background:none;padding:0}
+#council{margin:auto;padding:0;width:min(456px,calc(100vw - var(--left) - var(--right)));
+ max-height:calc(100vh - 26px);max-height:calc(100dvh - 26px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+ border-radius:16px;border:1px solid #998057;background:#1a201e;color:#efe9d9;box-shadow:0 15px 55px #08090790;overscroll-behavior:contain}
+#council::backdrop{background:#0b100f8f}
+#council header{position:sticky;z-index:1;top:0;padding:14px 52px 12px 16px;background:linear-gradient(115deg,#313830,#222924);border-bottom:1px solid var(--line)}
+#plan{font:normal clamp(18px,5.6vw,23px) Georgia,serif;color:#fff0cd;margin:0 0 5px}
+#funds{font-size:13px;color:var(--gold)}
+#funds:before,.purchase span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#c2984f;border:1px solid #f4d492;box-shadow:inset 0 0 0 2px #977037;margin-right:5px}
+#council #dismiss{position:absolute;right:4px;top:6px}
+#lock{font-size:12px;color:#edcfab;margin-top:5px}
+#branches{padding:0 14px}
+.branch{display:grid;grid-template-columns:29px 1fr auto;align-items:center;gap:10px;padding:13px 0}
+.branch+.branch{border-top:1px solid #41463b}
+.branch svg{color:#c6ac78}
+.branch h3{margin:0 0 4px;font-size:14px;font-weight:600}
+.branch em{font:600 14px Georgia;color:var(--gold);white-space:nowrap}
+.branch p{margin:0;font-size:12px;color:#c4c7b9;line-height:1.4}
+.branch small{color:#b4cfaa;font-size:12px}
+#council .purchase{display:grid;align-content:center;gap:3px;min-width:86px;padding:5px 8px;font-size:12px;color:#fff2d6;background:#714b2d;border-color:#b59154}
+#council .purchase span{color:#ffdc91;font-size:13px}
+#council .purchase:disabled{opacity:1;background:#252b26;border-color:#4b5143;color:#b9bcae}
+#council .purchase:disabled span{color:#dabd84}
+#bottom button:active,#top button:active,#council button:active{filter:brightness(1.35)}
+@media(max-width:365px){#branches{padding:0 10px}.branch{gap:7px;grid-template-columns:1fr auto}.branch svg{display:none}#bottom #wave{padding:0 10px}}
+@media(min-width:740px) and (max-height:530px){
+ #council{width:min(810px,calc(100vw - var(--left) - var(--right)))}
+ #branches{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}
+ .branch{padding:8px 0}.branch:nth-child(2){border-top:0}
+ #council header{display:flex;align-items:center;gap:15px;flex-wrap:wrap;padding:12px 54px 12px 16px}
+ #plan,#lock{margin:0}#council #dismiss{top:1px}
+}
