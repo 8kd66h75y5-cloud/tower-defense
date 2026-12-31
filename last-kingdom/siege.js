@@ -8,8 +8,7 @@ function createSiege(corners,X,Y){
  });
  const walls=sides.filter(s=>s.i!==3);
  const camps=[[8300,4420],[6390,4710],[4610,4120],[0,0],[4790,585],[7090,287],[8420,778],[8540,2910]];
- const waves=[[3],[3,5,3,1],[3,5,7,1],[3,4,5,6,7,0,1,2]];
- const directions=day=>waves[day<10?0:day<20?1:day<30?2:3];
+ const directions=day=>Waves.plan(day).dirs;
  let max=0;
  function grade(s){
   const n=s.hp<=0?4:s.hp<=max*.25?3:s.hp<=max*.5?2:s.hp<=max*.75?1:0;

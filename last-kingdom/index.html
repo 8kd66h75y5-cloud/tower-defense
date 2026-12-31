@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.20</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Last Kingdom — v0.0.21</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}
 #game{height:100dvh}
@@ -14,7 +14,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 #loss dd{margin:0;color:#ffe1a3;font-variant-numeric:tabular-nums;text-align:right}
 #loss button{font-size:13px;margin:2px;padding:9px}
 #again{background:#886333;border-color:#cba973}
-</style><link rel="stylesheet" href="hud.css?v=19.1"><link rel="stylesheet" href="menu.css?v=20"></head><body class="intro">
+</style><link rel="stylesheet" href="hud.css?v=21"><link rel="stylesheet" href="menu.css?v=20"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
 <div id="top">
  <div id="stats"><span id="coins" title="Золото"><span id="gold"></span></span><span id="round"></span><span id="hordeCount"></span></div>
@@ -23,6 +23,15 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  </button>
  <div id="message" role="status" hidden></div>
 </div>
+<aside id="forecast" hidden role="status"><strong id="eventName"></strong><div id="eventList"></div></aside>
+<div id="bossBar" hidden><span>Вождь Железной Орды</span><progress id="bossHP" aria-label="Здоровье вождя"></progress></div>
+<dialog id="triumph" aria-labelledby="triumphTitle">
+ <h2 id="triumphTitle">Осада снята</h2>
+ <p>Вождь Железной Орды пал. Королевство выдержало 30 волн.</p>
+ <strong>Награда за вождя · 300 золота</strong>
+ <button id="endless">Продолжить в бесконечном режиме</button>
+ <button id="toMenu">Главное меню</button>
+</dialog>
 <dialog id="council" aria-labelledby="plan">
  <header><h2 id="plan">Развитие крепости</h2><div id="funds"></div>
   <div id="lock">Покупки доступны между волнами</div>
@@ -70,7 +79,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
   </div>
   <button id="back">Назад</button>
  </section>
- <span id="version">v0.0.20</span>
+ <span id="version">v0.0.21</span>
 </section>
 <dialog id="loss" aria-labelledby="fallen">
  <h2 id="fallen">КОРОЛЕВСТВО ПАЛО</h2>
@@ -83,20 +92,22 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 </dialog>
 <div id="curtain"></div>
 <script src="settings.js?v=8"></script>
-<script src="audio.js?v=20"></script>
+<script src="enemies.js?v=21"></script>
+<script src="audio.js?v=21"></script>
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=151"></script>
 <script src="hedgehogs.js?v=19.1"></script>
 <script src="mason.js?v=20"></script>
-<script src="siege.js?v=19.1"></script>
+<script src="waves.js?v=21"></script>
+<script src="siege.js?v=21"></script>
 <script src="frontier.js?v=19.1"></script>
 <script src="navigation.js?v=19.1"></script>
 <script src="castle.js?v=17"></script>
 <script src="renovation.js?v=20"></script>
 <script src="development.js?v=19.1"></script>
 <script src="destruction.js?v=18.1"></script>
-<script src="characters.js?v=19.1"></script>
-<script src="crowd.js?v=15"></script>
+<script src="characters.js?v=21"></script>
+<script src="crowd.js?v=21"></script>
 <script src="effects.js?v=14"></script>
 <script src="construction.js?v=16"></script>
 <script src="save-system.js?v=20"></script>
@@ -490,8 +501,31 @@ $("stronghold").onclick=()=>{
  council.scrollTop=0;
  development.status(resources.gold,wallHP,gateHP,hallHP);
 };
-function waveSize(){return Math.round((42+day*8)*1.27);}
+let chief=null;
+function eventsHUD(){
+ const alive=active&&!ended&&chief&&chief.hp>0;
+ if(ui.boss!==!!alive){ui.boss=!!alive;$("bossBar").hidden=!alive;}
+ if(alive&&ui.life!==chief.hp){
+  ui.life=chief.hp;$("bossHP").max=chief.maxHP;$("bossHP").value=chief.hp;
+  $("bossBar").dataset.stage=chief.stage;
+ }
+ const forecast=!active&&!ended&&!mode&&!selected?day:0;
+ if(ui.forecast===forecast)return;
+ ui.forecast=forecast;
+ const plan=forecast&&Waves.plan(day);
+ $("forecast").hidden=!plan.event;
+ if(!plan.event)return;
+ $("eventName").textContent=plan.event.title+" · ≈ "+plan.size;
+ const row=$("eventList");row.textContent="";
+ for(const k of plan.event.lead){
+  const item=document.createElement("span");
+  item.append(Characters.icon(k),Enemies.classes[k].name);
+  row.append(item);
+ }
+}
+function waveSize(){return Waves.plan(day).size;}
 function sync(){
+ eventsHUD();
  const l=selected?.level,work=selected?.work;
  const left=work?Math.ceil((work.total-work.tick)/6):0;
  if(council.open){
@@ -641,7 +675,7 @@ $("upgrade").onclick=()=>{
 };
 const construction=createConstruction(paintTower,visible);
 const impacts=createImpacts();
-function newGame(){mason.reset();hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=gameRandom(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
+function newGame(){chief=null;mason.reset();hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=gameRandom(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
 function defeat(){
  ended=true;active=false;mode=hover=selected=null;
  Sound.stop();pts.clear();gesture=null;
@@ -1296,23 +1330,29 @@ function waypoint(f){
 }
 function spawn(){
  const n=spawned++,a=n*2.399+day*.41;
- const dirs=siege.directions(day),side=dirs[n%dirs.length];
+ const plan=Waves.plan(day),dirs=plan.dirs,side=plan.side(n);
  const pool=side===3?sources[Math.floor(n/dirs.length)%3]:nav.pools[side];
  let i=pool[Math.floor(random()*pool.length)];
  for(let tries=0;dist[i]<=0||!crowd.fits(null,gx(i),gy(i),13);tries++){
   if(tries>30){spawned--;return false;}
   i=pool[Math.floor(random()*pool.length)];
  }
- const ratio=Math.min(.76,(day-1)*.021);
- const orc=Math.floor((n+1)*ratio)>Math.floor(n*ratio);
- addFoe(gx(i),gy(i),orc,a);foes[foes.length-1].origin=side;crowd.insert(foes.length-1);return true;
+ const f=addFoe(gx(i),gy(i),plan.kind(n),a);f.origin=side;
+ if(f.kind==="chief"){chief=f;Sound.play("challenge");}
+ crowd.insert(foes.length-1);return true;
 }
-function addFoe(x,y,orc,a){
- const f={x,y,phase:a,flank:Math.sin(a*7.37+.4)<.16,kind:orc?"orc":"goblin",
-  hp:(orc?7:3)+Math.floor((day-1)/3),reserved:0,pace:108*(.91+.18*random()),
+function addFoe(x,y,type,a){
+ const kind=typeof type==="string"?type:type?"orc":"goblin";
+ const spec=Enemies.classes[kind],hp=Enemies.capacity(kind,day);
+ const pace=108*spec.speed*(.91+.18*random());
+ const roll=Math.sin(a*7.37+.4)*4937;
+ const f={x,y,phase:a,flank:roll-Math.floor(roll)<spec.bypass,kind,
+  hp,maxHP:hp,reserved:0,pace,cruise:pace,damage:42*spec.damage,buff:0,rage:0,
+  pulse:clock+.4+Math.abs(a%1.5),stage:1,mend:0,cast:0,healAfter:0,
   lane:(random()-.5)*1280,gate:random()*44-22,dir:0,speed:0,
-  step:random()*TAU,cadence:.9+random()*.2,radius:orc?9.2:6.9,motion:0,facing:0,gait:a%TAU};
+  step:random()*TAU,cadence:(.9+random()*.2)*spec.stride,radius:spec.radius,motion:0,facing:0,gait:a%TAU};
  waypoint(f);foes.push(f);
+ return f;
 }
 const crowd=createCrowd(MW,MH);
 const detours=[.68,-.68,1.35,-1.35,1.92,-1.92].map(a=>[Math.cos(a),Math.sin(a)]);
@@ -1328,7 +1368,7 @@ function march(f,angle,dt){
  f.dir+=delta*Math.min(1,dt*9);
  if(f.dir>Math.PI)f.dir-=TAU;
  if(f.dir< -Math.PI)f.dir+=TAU;
- f.speed+=(f.pace-f.speed)*Math.min(1,dt*5);
+ f.speed+=(f.pace*(f.rage>clock?1.42:1)-f.speed)*Math.min(1,dt*5);
  const d=f.speed*dt;
  f.x+=Math.cos(f.dir)*d;f.y+=Math.sin(f.dir)*d;
 }
@@ -1340,7 +1380,7 @@ function planMove(f,dt){
  if(goal&&!(goal===10&&bypass)){
   f.since=clock;f.speed=0;f.attack=.15+.15*Math.sin(clock*7+f.phase);
   f.dir=Math.atan2(KY-f.y,KX-f.x);
-  const damage=(f.kind==="orc"?42:24)*dt;
+  const damage=f.damage*dt*(f.buff>clock?1.18:f.rage>clock?1.4:1);
   if(goal===10){
    const b=nav.attacks[id];
    if(b.hp<=0)return;
@@ -1413,6 +1453,7 @@ function advance(dt){
   const f=foes[i],id=cell(f.x,f.y);
   f.bin=id;
   f.ox=f.x;f.oy=f.y;f.oldHeading=f.facing;
+  if(f.kind==="shaman"||f.kind==="chief")Enemies.support(f,crowd,clock);
   planMove(f,dt);
   const nx=f.x,ny=f.y,u=nx-f.ox,v=ny-f.oy;
   f.x=f.ox;f.y=f.oy;
@@ -1435,7 +1476,7 @@ function advance(dt){
 
  }
 }
-function reward(f){Sound.play(f.kind,f);resources.gold+=2;earn+=2;cleared++;}
+function reward(f){f.hp=0;Sound.play(f.kind,f);resources.gold+=2;earn+=2;cleared++;}
 function shoot(dt){
  for(const b of posts){
   if(b.work)continue;
@@ -1467,7 +1508,7 @@ function shoot(dt){
   }else if(!b.cd&&front>=b.x-stats.range){
    const best=crowd.target(b,stats.range,dist);
    if(best){
-    b.target=best;b.shot=stats.damage;best.reserved+=b.shot;
+    b.target=best;b.shot=Enemies.arrow(best,stats.damage);best.reserved+=b.shot;
     b.pull=0;b.cd=stats.cd;b.dir=b.dir??Math.PI;
    }
   }
@@ -1476,8 +1517,8 @@ function shoot(dt){
   const a=arrows[i];a.t+=dt;
   if(a.t<a.duration)continue;
   const f=a.f;f.reserved-=a.damage;Sound.landed(a);
-  if(f.hp>0)impacts.hit(f,clock,a.dx,a.dy,f.hp<=a.damage);
-  if(f.hp>0&&(f.hp-=a.damage)<=0)reward(f);
+  if(f.hp>0)impacts.hit(f,clock,a.dx,a.dy,f.hp<=a.damage+1e-8);
+  if(f.hp>0&&(f.hp-=a.damage)<=1e-8)reward(f);
   const last=arrows.pop();
   if(i<arrows.length)arrows[i]=last;
   a.f=null;if(spareArrows.length<256)spareArrows.push(a);
@@ -1519,7 +1560,7 @@ function volley(){
  if(far)c.stroke();
  c.restore();
 }
-function wave(){if(renovation.seconds||Menu.active||active||ended||paused)return;checkpoint();mason.stop();routes();Sound.play("horn");active=true;spawned=0;spawnTimer=0;remaining=waveSize();message("");sync();}
+function wave(){if(renovation.seconds||Menu.active||active||ended||paused)return;checkpoint();mason.stop();routes();Sound.play(Waves.plan(day).event?"alarm":"horn");active=true;spawned=0;spawnTimer=0;remaining=waveSize();message("");sync();}
 function update(dt){if(paused||ended)return;clock+=dt;impacts.tick(clock);
  // Waves already scale the number of 60 Hz simulation steps. Between
  // waves scale only construction so the rest of the world keeps its pace.
@@ -1561,7 +1602,7 @@ if(active){
   crowd.rebuild(foes);
   if(spawning){
    while(spawnTimer<=0&&remaining>0&&foes.length<456){
-    if(!spawn()){spawnTimer=.08;break;}remaining--;spawnTimer+=Math.max(.115,.21-day*.003);
+    if(!spawn()){spawnTimer=.08;break;}remaining--;spawnTimer+=Waves.plan(day).interval;
    }
   }
   lastMove=travelTime;
@@ -1580,8 +1621,23 @@ if(active){
   for(let i=0;i<foes.length;i++)if(foes[i].hp>0)foes[live++]=foes[i];
   foes.length=live;
  }
- if(remaining===0&&foes.length===0){active=false;day++;mason.begin();resources.gold+=35;earn+=35;checkpoint();message(day===31?"30 волн отражены · +35 золота. Далее бесконечный режим.":"Волна отражена · +35 золота");}}
+ if(remaining===0&&foes.length===0){
+  const won=day===30&&chief&&chief.hp<=0;
+  active=false;day++;mason.begin();
+  const prize=35+(won?300:0);
+  resources.gold+=prize;earn+=prize;chief=null;
+  checkpoint();
+  if(won){
+   paused=true;accumulator=0;
+   if(council.open)council.close();
+   $("triumph").showModal();
+  }else message("Волна отражена · +35 золота");
+ }
 }
+}
+$("triumph").oncancel=e=>e.preventDefault();
+$("endless").onclick=()=>{$("triumph").close();paused=false;prev=0;sync();};
+$("toMenu").onclick=()=>{$("triumph").close();home();};
 // Cache static masonry at two resolutions. Only the standard moves.
 const castleLayers=new Map();
 function cachedArt(paint){
@@ -1823,7 +1879,7 @@ function snapshot(){
    work:w?{to:w.to,tick:w.tick,beat:w.beat}:null});
  }
  const jobs=Array.from(renovation.jobs.values(),({key,ticks,beat,beatIndex})=>({key,ticks,beat,beatIndex}));
- return {day,completed:day-1,gold:resources.gold,played,clock,rate,cleared,built,earn,
+ return {day,formation:Waves.version,completed:day-1,gold:resources.gold,played,clock,rate,cleared,built,earn,
   seed:random.state(),moveSerial,front,travelTime,lastMove,ranks:{...ranks},gateHP,hallHP,
   walls:siege.walls.map(s=>s.hp),guards:guards.map(b=>b.cd),jobs,sites,master:mason.snapshot()};
 }
@@ -1831,7 +1887,7 @@ function validRun(d){
  const num=(n,max=1e12,min=0)=>Number.isFinite(n)&&n>=min&&n<=max;
  const int=(n,max=1e12,min=0)=>Number.isSafeInteger(n)&&num(n,max,min);
  const array=(a,n)=>Array.isArray(a)&&a.length===n;
- if(!d||!int(d.day,1e7,1)||d.completed!==d.day-1||!int(d.rate,3,1)||
+ if(!d||(d.formation!==undefined&&d.formation!==Waves.version)||!int(d.day,1e7,1)||d.completed!==d.day-1||!int(d.rate,3,1)||
     ![d.gold,d.built,d.earn,d.cleared,d.moveSerial].every(v=>int(v))||
     !num(d.played)||!num(d.clock)||!int(d.seed,2147483647,-2147483648)||
     !num(d.front,MW)||!num(d.travelTime,1)||!num(d.lastMove,1))return false;

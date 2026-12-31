@@ -1,7 +1,7 @@
 "use strict";
 // One index shared by separation, obstacle detours, spawn tests and targeting.
-// A unit moves at most (118 + hypot(36,36))/30 < 5.64 per movement step.
-// Two such moves plus both radii fit in the 32-unit neighbour horizon.
+// A scout covers up to 8.3 units per approach step. The larger actors
+// move more slowly. Keep the pair horizon within one neighbouring bucket.
 function createCrowd(width,height){
  const cols=Math.ceil(width/32)+2;
  const heads=new Int32Array(cols*(Math.ceil(height/32)+2));
@@ -28,7 +28,8 @@ function createCrowd(width,height){
    const w=6*(1-Math.sqrt(d2)/reach),x=dx*w,y=dy*w;
    forceX[i]+=x;forceY[i]+=y;forceX[j]-=x;forceY[j]-=y;
   }
-  if(d2>(r+11.5)*(r+11.5))return;
+  const horizon=Math.min(32,r+(a.kind==="goblin"||b.kind==="goblin"?16.6:12));
+  if(d2>horizon*horizon)return;
   if(sizes[i]<stride)links[i*stride+sizes[i]]=j;
   if(sizes[j]<stride)links[j*stride+sizes[j]]=i;
   sizes[i]++;sizes[j]++;
@@ -77,7 +78,7 @@ function createCrowd(width,height){
  function target(post,range,dist){
   let rank=Infinity,best=null,bestIndex=Infinity;
   // The grid precedes motion. Pad the search by more than one step.
-  const r=range+6,x=post.x,y=post.y;
+  const r=range+9,x=post.x,y=post.y;
   const l=Math.max(0,Math.floor((x-r)/32)+1),right=Math.min(cols-1,Math.floor((x+r)/32)+1);
   const top=Math.max(0,Math.floor((y-r)/32)+1),bottom=Math.min(heads.length/cols-1,Math.floor((y+r)/32)+1);
   for(let j=top;j<=bottom;j++)for(let k=j*cols+l;k<=j*cols+right;k++){
@@ -103,5 +104,18 @@ function createCrowd(width,height){
   if(f.facing>Math.PI)f.facing-=2*Math.PI;
   if(f.facing< -Math.PI)f.facing+=2*Math.PI;
  }
- return {rebuild,insert,fits,separate,settle,target};
+ function around(f,r,visit){
+  const first=bucket(Math.max(0,f.x-r-9),Math.max(0,f.y-r-9));
+  const last=bucket(Math.min(width-1,f.x+r+9),Math.min(height-1,f.y+r+9));
+  const span=last%cols-first%cols;
+  for(let row=first;row<=last;row+=cols)for(let k=row;k<=row+span;k++){
+   for(let h=heads[k];h;h=next[h-1]){
+    const p=actors[h-1];
+    if(p===f||p.hp<=0)continue;
+    const d=(p.x-f.x)**2+(p.y-f.y)**2;
+    if(d<=r*r)visit(p,d);
+   }
+  }
+ }
+ return {around,rebuild,insert,fits,separate,settle,target};
 }

@@ -131,6 +131,36 @@ const Sound=(()=>{
    }));
   }
  }
+ // Render two signal variants and the class foley once, from the game's
+ // original voice and horn recordings. Each variation uses one voice slot.
+ function siegeSounds(pcm,hz){
+  for(const name of ["alarm","challenge"]){
+   const boss=name==="challenge";
+   takesByEvent[name]=[sample(boss?3.8:2.55,(t,n,low)=>{
+    const u=boss?t*.76:t<1.04?t*1.35:(t-1.04)*1.12;
+    const edge=boss?1:Math.min(1,Math.abs(t-1.04)*12);
+    const i=Math.floor((.1+padding+Math.min(2.82,u))*hz);
+    const echo=pcm[i-Math.floor(hz*.09)]||0;
+    return edge*(pcm[i]*.42+echo*.12+low*.09);
+   })];
+  }
+  for(const kind of ["armor","breaker","shaman","chief"]){
+   for(const suffix of ["","Talk"]){
+    const base=SoundClips[(kind==="shaman"?"goblin":"orc")+suffix];
+    takesByEvent[kind+suffix]=base.map(([start,duration,gain],i)=>{
+     const p=Math.floor((start+padding)*hz);
+     return sample(duration,(t,n,low)=>{
+      const j=p+Math.floor(t*hz),v=pcm[j],echo=t>.07?pcm[j-Math.floor(.07*hz)]:0;
+      const a=(340+i*37)*t*2*Math.PI;
+      const texture=kind==="armor"?(.12*Math.sin(a*2.7)+.21*n)*Math.exp(-t*18):
+       kind==="breaker"?(.43*low+.18*Math.sin(a*.32))*Math.exp(-t*10):
+       kind==="shaman"?echo*.43+v*.2*Math.sin(t*46):echo*.38+Math.tanh(4*v)*.26;
+      return gain*(v+texture);
+     });
+    });
+   }
+  }
+ }
  function ready(decoded){
   bank=decoded;
   // Measure decoder delay against the first sharp bow attack, preceded
@@ -144,7 +174,8 @@ const Sound=(()=>{
    const [start,len]=SoundClips[name][0];
    bed(name,bank,start+padding,len);
   }
-  if(pendingHorn){pendingHorn=false;play("horn");}
+  siegeSounds(pcm,hz);
+  if(pendingHorn){const cue=pendingHorn;pendingHorn=false;play(cue);}
  }
  function unlock(){
   if(document.hidden||document.getElementById("resumeGame")?.open)return;
@@ -183,15 +214,15 @@ const Sound=(()=>{
  }
  function play(name,at=null,duration=0){
   if(!ctx||!cfg.sound||document.hidden)return;
-  const horn=name==="horn",now=ctx.currentTime;
-  if(!bank){if(horn)pendingHorn=true;return;}
+  const horn=name==="horn"||name==="alarm"||name==="challenge",now=ctx.currentTime;
+  if(!bank){if(horn)pendingHorn=name;return;}
   const work=name==="hammer"||name==="timber"||name==="layStone";
   if(work){
    if(now-(last.work??-1)<.16)return;
    let playing=0;
    for(const v of voices)if(v.work&&++playing>=2)return;
   }
-  const creature=name==="goblin"||name==="orc"||name.endsWith("Talk");
+  const spec=Enemies.classes[name.replace(/Talk$/,"")],creature=!!spec;
   if(creature){
    let count=0;
    for(const v of voices)if(v.creature&&++count>=3)return;
@@ -203,6 +234,10 @@ const Sound=(()=>{
   const interval=name==="release"?.085:name==="hit"?.095:name==="flight"?.18:.32;
   const damage=name==="crack"||name==="splinter"||name==="masonry"||name==="collapse";
   if(!horn&&!damage&&(voices.size>=7||now-(last[name]??-5)<interval))return;
+  if(horn&&voices.size>=8){
+   const oldest=voices.values().next().value;
+   oldest.src.stop();voices.delete(oldest);
+  }
   if(voices.size>=8)return;
   const takes=takesByEvent[name],clips=takes?null:SoundClips[name],count=takes?.length||clips?.length||3;
   let index=Math.floor(Math.random()*count);
@@ -211,7 +246,7 @@ const Sound=(()=>{
   const [offset,len,gain]=clips?clips[index]:[0,takes?.[index].duration,name==="flight"?.29:name==="release"?.64:name==="goblin"?.32:1];
   const src=ctx.createBufferSource(),bus=spatial(nature?wildlife:weather?ambient:effects);
   src.buffer=takes?takes[index]:clips?bank:buffers["cricket"+index];
-  src.playbackRate.value=duration?len/duration:horn?1:random(.91,1.08);
+  src.playbackRate.value=duration?len/duration:horn?1:(spec?.voice||1)*random(.91,1.08);
   const base=(work ? .20 : gain)*(horn?1:random(.74,1));
   bus.gain.gain.value=base*strength;
   if(bus.p&&at)bus.p.pan.value=pan(at.x);
