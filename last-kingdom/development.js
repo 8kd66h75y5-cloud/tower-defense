@@ -13,7 +13,7 @@ function createDevelopment($,Castle,purchase){
   ["size","Размер крепости",[20,35,60,90],"M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6m0-12 6 6m6 6 6 6M3 21l6-6m6-6 6-6",
    ()=>"Ширина крепости +28 ед."],
   ["hall","Цитадель",[30,55,95,145],"M2 21V9h5v4h10V9h5v12H2ZM8 12V6h8v6M12 6V1l6 2-6 1M10 21v-4h4v4",
-   (a,b)=>"+"+(b.hall-a.hall)+" HP · Укрепление ратуши"]
+   (a,b)=>"+"+(b.hall-a.hall)+" HP · Укрепление ратуши и мощение двора"]
  ];
  const roman=["I","II","III","IV","V"];
  const dialog=$("council");
@@ -29,7 +29,7 @@ function createDevelopment($,Castle,purchase){
   return {key,name,cost,effect,button,title:row.querySelector("em"),desc:row.querySelector("p"),hp:row.querySelector("small")};
  });
  $("dismiss").onclick=()=>dialog.close();
- function render(ranks,gold,active){
+ function render(ranks,gold,active,jobs){
   $("lock").hidden=!active;
   for(const row of rows){
    const {key,name,cost,effect,button,title,desc}=row;
@@ -37,7 +37,8 @@ function createDevelopment($,Castle,purchase){
    const level=ranks[key],next=Castle.stages[level],price=cost[level-1];
    title.textContent=roman[level-1]+(next?" → "+roman[level]:"");
    desc.textContent=next?effect(Castle.stages[level-1],next):"Максимальный уровень";
-   button.disabled=active||!next||gold<price;
+   row.work=jobs.get(key);
+   button.disabled=!!row.work||active||!next||gold<price;
    button.innerHTML=next?"Улучшить<span>"+price+"</span>":"Готово";
    button.setAttribute("aria-label",next?name+" · Улучшить за "+price+" золота":name+" · Максимум");
   }
@@ -47,6 +48,13 @@ function createDevelopment($,Castle,purchase){
   const balance=gold+" золота";
   if($("funds").textContent!==balance)$("funds").textContent=balance;
   for(const row of rows){
+   if(row.work){
+    const text="Работы · "+Math.ceil((row.work.total-row.work.ticks)/60)+" с";
+    if(row.button.textContent!==text){
+     row.button.textContent=text;
+     row.button.setAttribute("aria-label",row.name+" · "+text);
+    }
+   }
    const value=row.key==="wall"?wall:row.key==="gate"?gate:row.key==="hall"?hall:null;
    if(value!==null){
     const text=Math.ceil(value)+" / "+row.max+" HP";

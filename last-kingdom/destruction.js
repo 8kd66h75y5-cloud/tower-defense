@@ -209,5 +209,6 @@ function createDestruction(gateX,hallX,y,paintHall,paintGate,flag,depth,width,ha
   flag(hall.stage>=3,tilt);
   particles(q,hall,z);q.restore();
  }
- return {reset,restore,draw,advance,damage:(g,h)=>{change(gate,g);change(hall,h);}};
+ function picture(stone,z){return layer(stone,stone?hall.stage:gate.stage,z>.65);}
+ return {reset,restore,draw,advance,picture,damage:(g,h)=>{change(gate,g);change(hall,h);}};
 }
