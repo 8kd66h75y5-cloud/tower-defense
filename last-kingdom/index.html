@@ -129,10 +129,11 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <script src="effects.js?v=14"></script>
 <script src="economy.js?v=22"></script>
 <script src="specializations.js?v=22"></script>
-<script src="construction.js?v=22"></script>
-<script src="save-system.js?v=20"></script>
+<script src="construction.js?v=23"></script>
+<script src="progress.js?v=23"></script>
+<script src="save-system.js?v=23"></script>
 <script src="panorama.js?v=21.1"></script>
-<script src="menu.js?v=21.1"></script>
+<script src="menu.js?v=23"></script>
 <script>
 (function(){"use strict";
 const $=id=>document.getElementById(id),cv=$("game");let c=cv.getContext("2d");if(!c){$("diag").textContent="Canvas недоступен";return;}
@@ -730,7 +731,13 @@ $("upgrade").onclick=()=>{
  resources.gold-=next.cost;
  message("Улучшение началось · "+construction.seconds[selected.level+1]+" с.",selected);sync();
 };
-const construction=createConstruction(paintTower,visible);
+let campaign;
+function logProgress(stars=0){
+ if(running&&!lab)Progress.record(campaign,played,cleared,day-1,stars);
+}
+const construction=createConstruction(paintTower,visible,()=>{
+ if(running&&!lab&&!campaign.tower){campaign.tower=true;logProgress();}
+});
 const impacts=createImpacts();
 let roundLedger=null,awards=Economy.totals(),reportTimer;
 function reportWave(result){
@@ -746,7 +753,7 @@ function reportWave(result){
  reportTimer=setTimeout(()=>report.hidden=true,6500);
  if(day===30)$("victoryTotal").textContent=report.textContent;
 }
-function newGame(){roundLedger=null;awards=Economy.totals();$("report").hidden=true;chief=null;mason.reset();hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=gameRandom(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
+function newGame(){campaign=Progress.create();roundLedger=null;awards=Economy.totals();$("report").hidden=true;chief=null;mason.reset();hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=gameRandom(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
 function defeat(){
  ended=true;active=false;mode=hover=selected=null;
  Sound.stop();pts.clear();gesture=null;
@@ -1497,7 +1504,7 @@ function planMove(f,dt){
   else if(goal===9)hallHP=Math.max(0,hallHP-damage);
   else if(goal===4){
    gateHP=Math.max(0,gateHP-damage);
-   if(!gateHP){if(roundLedger)roundLedger.breaches++;routes();message("Ворота пали. Защитите ратушу!");}
+   if(!gateHP){campaign.gate=false;if(roundLedger)roundLedger.breaches++;routes();message("Ворота пали. Защитите ратушу!");}
   }else{
    const side=siege.sides[goal-1];
    siege.strike(side,damage,fortScale);
@@ -1729,6 +1736,7 @@ if(active){
   const won=day===30&&chief&&chief.hp<=0;
   active=false;day++;mason.begin();
   const result=Economy.settle(roundLedger,cleared,earn,hallHP,won,awards);
+  campaign.lost+=result.lost;
   roundLedger=null;resources.gold+=result.prize;earn+=result.prize;chief=null;
   reportWave(result);
   checkpoint();
@@ -1755,7 +1763,7 @@ function cachedArt(paint){
 let collapsing=false;
 function collapse(){
  if(picker.open)picker.close();
- running=false;saves.finish(day);
+ logProgress();running=false;saves.finish(day);
  if(council.open)council.close();
  ended=true;active=false;collapsing=true;mode=hover=selected=null;
  pts.clear();gesture=null;
@@ -1986,11 +1994,12 @@ function snapshot(){
    work:w?{to:w.to,tick:w.tick,beat:w.beat,role:w.role}:null});
  }
  const jobs=Array.from(renovation.jobs.values(),({key,ticks,beat,beatIndex})=>({key,ticks,beat,beatIndex}));
- return {day,awards:{...awards},formation:Waves.version,completed:day-1,gold:resources.gold,played,clock,rate,cleared,built,earn,
+ return {day,campaign:{...campaign},awards:{...awards},formation:Waves.version,completed:day-1,gold:resources.gold,played,clock,rate,cleared,built,earn,
   seed:random.state(),moveSerial,front,travelTime,lastMove,ranks:{...ranks},gateHP,hallHP,
   walls:siege.walls.map(s=>s.hp),guards:guards.map(b=>b.cd),jobs,sites,master:mason.snapshot()};
 }
 function validRun(d){
+ if(d?.campaign!==undefined&&(!Progress.validRun(d.campaign)||!d.gateHP&&d.campaign.gate===true))return false;
  const num=(n,max=1e12,min=0)=>Number.isFinite(n)&&n>=min&&n<=max;
  const int=(n,max=1e12,min=0)=>Number.isSafeInteger(n)&&num(n,max,min);
  const array=(a,n)=>Array.isArray(a)&&a.length===n;
@@ -2038,6 +2047,7 @@ function validRun(d){
  return true;
 }
 function restoreRun(d){
+ campaign=Progress.create(d);
  awards=d.awards?{...d.awards}:Economy.totals();
  day=d.day;resources.gold=d.gold;played=d.played;clock=d.clock;rate=d.rate;
  cleared=d.cleared;built=d.built;earn=d.earn;random=gameRandom(d.seed);
@@ -2075,7 +2085,9 @@ function checkpoint(){
  if(!running||active||ended||lab)return;
  const data=snapshot();
  working=!!(data.jobs.length||data.master.job||data.sites.some(b=>b.work));
- notify(saves.write(data)?"Сохранено":saves.warning);
+ const ok=saves.write(data);
+ if(ok)logProgress();
+ notify(ok?Progress.warning||"Сохранено":saves.warning);
 }
 function change(){
  if(!running||active||ended)return;
@@ -2094,7 +2106,7 @@ function home(){
 function pauseRun(){
  if(!running||ended||paused)return;
  paused=true;prev=accumulator=0;pts.clear();gesture=null;
- Sound.suspend();checkpoint();
+ Sound.suspend();if(active)logProgress();checkpoint();
  if(council.open)council.close();
  if(picker.open)picker.close();
  $("resumeGame").showModal();
@@ -2104,7 +2116,7 @@ function setupSaves(){
  Menu.start(startRun,saves,notify);
  $("leave").onclick=()=>{
   if(active&&!confirm("Вернуться в меню? Текущую волну придётся начать заново."))return;
-  checkpoint();council.close();home();
+  if(active)logProgress();checkpoint();council.close();home();
  };
  $("resumeGame").oncancel=e=>e.preventDefault();
  $("resume").onclick=()=>{

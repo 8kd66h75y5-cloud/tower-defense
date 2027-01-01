@@ -30,7 +30,7 @@ const Menu=(()=>{
  function start(enter,saves,notify){
   refresh=()=>{
    const d=saves.data;
-   get("continue").disabled=get("export").disabled=!d;
+   get("continue").disabled=!d;get("export").disabled=false;
    get("continue").classList.toggle("primary",!!d);
    get("play").classList.toggle("primary",!d);
    get("summary").hidden=!d;
@@ -52,11 +52,14 @@ const Menu=(()=>{
    if(!f)return;
    try{
     if(f.size>saves.limit)throw Error("Слишком большой файл.");
-    const d=saves.decode(await f.text());
+    const {data:d,profile}=saves.unpack(await f.text());
     if(state!=="menu"||dialog.hidden)return;
-    if(saves.exists&&!confirm("Заменить текущее прохождение импортированным?"))return;
-    const ok=saves.write(d,true);refresh();
-    if(ok)get("fileStatus").textContent="Сохранение загружено. Волна "+d.day;
+    if(d&&saves.exists&&!confirm("Заменить текущее прохождение импортированным?"))return;
+    if(d&&!d.campaign)d.campaign=Progress.create(d);
+    const ok=!d||saves.write(d,true);
+    if(ok&&profile)Progress.merge(profile);
+    refresh();
+    if(ok)get("fileStatus").textContent=Progress.warning||(d?"Сохранение загружено. Волна "+d.day:"Профиль загружен.");
    }catch(error){get("fileStatus").textContent=error.message;}
   };
   get("openSlot").onclick=get("continue").onclick=()=>{if(saves.data)launch(saves.data);};

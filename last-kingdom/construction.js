@@ -1,7 +1,7 @@
 "use strict";
 // Shared, lazily painted tower parts. Time is tracked in simulation ticks,
 // independent of visibility, camera LOD, and browser redraw frequency.
-function createConstruction(paint,visible){
+function createConstruction(paint,visible,onMax){
  const seconds=[0,6,5,8,10,12],jobs=[],cache=[];
  const dust=Array.from({length:48},()=>({age:1}));
  let cursor=0,cloudLife=0;
@@ -110,6 +110,7 @@ function createConstruction(paint,visible){
    w.tick+=ticks;
    if(w.tick>=w.total){
     b.level=w.to;b.role=w.role;b.work=null;
+    if(b.level===5)onMax?.();
     jobs[i]=jobs[jobs.length-1];jobs.pop();
    }else if(w.tick>=w.beat&&w.tick<w.total*.92){
     strike(b,w);
