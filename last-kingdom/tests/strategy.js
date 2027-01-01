@@ -58,7 +58,7 @@
   $("stronghold").click();$("masterBuy").click();council.close();
  }
  if(strategy==="army"&&day>=8){
-  if(!army.camp&&resources.gold>=150){mode="camp";place(KX,KY+180);}
+  if(!army.camp&&resources.gold>=150){mode="camp";place(KX-240,KY+100);}
   if(army.camp){
    army.open();
    if(day>=13&&day%3===1&&resources.gold>=500)$("campUp").click();

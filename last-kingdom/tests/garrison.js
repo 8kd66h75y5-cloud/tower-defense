@@ -7,7 +7,7 @@
  check(!army.place(KX,KY)&&!army.place(KX-340,KY)&&!army.place(KX+600,KY),"invalid site");
  placeCamp();
  function placeCamp(){
-  mode="camp";place(KX,KY+180);
+  mode="camp";place(KX-240,KY+100);
   check(army.camp&&resources.gold===19850&&!army.place(KX,KY-180),"only one");
  }
  go(170);
