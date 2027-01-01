@@ -8,11 +8,12 @@ function createArmy(env){
   {name:"Щитоносец",level:3,cost:45,hp:2.5,speed:.65,damage:.65,resist:.3,info:"Защита 30%"},
   {name:"Гвардеец",level:5,cost:90,hp:3,speed:.85,damage:1.8,resist:.2,info:"Защита 20%"}
  ];
+ const art=createSoldiers();
  const units=[],queue=[],groups=[],panel=$("armyPanel"),names=["Оборона","Атака","Отступление"];
  let camp=null,group=0,batch=1,timer=0,serial=0,refreshAt=0;
  const cap=()=>tiers[camp?.level||0].cap;
  function reset(){
-  camp=null;group=serial=timer=0;batch=1;units.length=queue.length=groups.length=0;
+  art.reset();camp=null;group=serial=timer=0;batch=1;units.length=queue.length=groups.length=0;
   for(let i=0;i<5;i++)groups.push({mode:0,x:X-220,y:Y+(i-2)*62});
   panel.close();
  }
@@ -116,6 +117,6 @@ function createArmy(env){
   }
   if(camp&&env.visible(camp.x,camp.y,70))draw(c,camp,z);
  }
- return {get camp(){return camp},units,groups,queue,open,place,paint,reset,advance,refresh,
+ return {paintUnits(c,z,t){art.paint(c,z,units,t,env.visible)},get camp(){return camp},units,groups,queue,open,place,paint,reset,advance,refresh,
   get busy(){return !!camp?.ticks||!!queue.length}};
 }
