@@ -1,0 +1,34 @@
+#bottom #armyButton{position:absolute;left:0;bottom:0;padding:0}
+#bottom #armyButton.active{outline:2px solid #e6c481}
+@media(max-width:550px){
+ #bottom{justify-content:flex-start;padding-left:52px;gap:4px}
+ #bottom #wave{padding:0 6px;font-size:12px}
+ #bottom #speed{padding:0 6px;min-width:39px}
+}
+@media(max-width:359px){
+ #bottom #armyButton{bottom:53px}
+ #bottom{padding-left:0}
+ #bottom #context{left:50px;max-width:calc(100% - 50px)}
+}
+#armyPanel{width:min(640px,95vw);padding:0;font:13px/1.35 system-ui}
+#armyPanel header{position:sticky;top:0;background:#22231d;z-index:1;display:flex;align-items:center;gap:8px;justify-content:space-between;border-bottom:1px solid #766346;padding:7px 12px}
+#armyPanel section{padding:8px 12px}
+#armyPanel button{padding:6px 10px;min-height:42px;font-size:15px}
+#armyPanel button:disabled{opacity:.52}
+#armyPanel button[aria-pressed=true],#armyPanel #buildCamp{background:#75532c;border-color:#e6c279;color:#fff4d8}
+#armyPanel p{margin:6px 0}
+#armyPanel .bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0}
+#armyPanel b{color:#ecc888}
+#armyPanel #roster>div{display:flex;align-items:center;border-top:1px solid #66573e;padding:5px 0;gap:5px}
+#roster span{flex:1}
+#roster small{display:block;color:#cebf9f;font-size:12px}
+#armyPanel #roster button{min-width:87px}
+#armyPanel #groups button{flex:1;padding:3px;font:13px system-ui}
+#armyPanel #groups small{display:block;color:#e0cca5}
+#armyPanel #orders button{flex:auto}
+#armyPanel #orders button:last-child{border-color:#b99458}
+@media(min-width:650px) and (orientation:landscape){
+ #armyPanel{width:min(94vw,870px)}
+ #armyPanel article{display:grid;grid-template-columns:42% 58%}
+ #armyPanel section+section{border-left:1px solid #65543c}
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Last Kingdom — v0.0.23</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Last Kingdom — v0.0.24</title>
 <link rel="preload" href="valley.webp" as="image">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}
@@ -15,7 +15,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 #loss dd{margin:0;color:#ffe1a3;font-variant-numeric:tabular-nums;text-align:right}
 #loss button{font-size:13px;margin:2px;padding:9px}
 #again{background:#886333;border-color:#cba973}
-</style><link rel="stylesheet" href="hud.css?v=22"><link rel="stylesheet" href="menu.css?v=21.1"><link rel="stylesheet" href="campaign.css?v=23"></head><body class="intro">
+</style><link rel="stylesheet" href="hud.css?v=22"><link rel="stylesheet" href="menu.css?v=21.1"><link rel="stylesheet" href="campaign.css?v=23"><link rel="stylesheet" href="army.css?v=24"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
 <div id="top">
  <div id="stats"><span id="coins" title="Золото"><span id="gold"></span></span><span id="round"></span><span id="hordeCount"></span></div>
@@ -70,7 +70,17 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 </dialog>
 <dialog id="resumeGame"><button id="resume">Продолжить игру</button></dialog>
 <div id="saveToast" role="status" hidden></div>
+<dialog id="armyPanel" class="journal" aria-label="Армия">
+<header><b id="manpower"></b><button id="armyClose" aria-label="Закрыть">×</button></header>
+<article><section>
+<b id="campInfo"></b><div class="bar"><button id="buildCamp">Казармы · 150 зол. · 8 с</button><button id="campUp"></button></div>
+<div class="bar" id="groups"></div><p id="team"></p><small id="healths"></small><div class="bar" id="orders"></div>
+<p id="campNote"></p><b id="waiting"></b>
+</section><section>
+<div class="bar" id="batches"></div><div id="roster"></div>
+</section></article></dialog>
 <div id="bottom">
+<button id="armyButton" aria-label="Армия и казармы"><svg viewBox="0 0 24 24"><path d="M3 5L12 2L21 5V11Q21 17 12 22Q3 17 3 11Z" fill="#435763"/><path d="M12 5V18M7 10H17M9 15L12 12L15 15"/></svg></button>
  <div id="context" hidden><span id="inspect"></span><button id="switchRole" hidden>Сменить</button><button id="upgrade" hidden></button><button id="rotate" hidden>↻ 15°</button><button id="install" hidden></button>
  <button id="scrap" hidden>Разобрать</button>
  <button id="cancel" aria-label="Закрыть">×</button></div>
@@ -88,7 +98,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  </div>
  <div id="home">
   <header id="brand"><h1><img src="regalia.svg" alt="LAST KINGDOM"></h1>
-   <span id="version">v0.0.23</span></header>
+   <span id="version">v0.0.24</span></header>
   <nav id="actions" aria-label="Игра">
    <button id="continue" disabled>Продолжить</button>
    <button id="play">Кампания</button>
@@ -128,6 +138,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  <button id="again">Играть снова</button><button id="homeButton">Главное меню</button>
 </dialog>
 <div id="curtain"></div>
+<script src="barracks.js?v=24"></script><script src="army.js?v=24"></script>
 <script src="settings.js?v=8"></script>
 <script src="enemies.js?v=22"></script>
 <script src="audio.js?v=23"></script>
@@ -572,6 +583,7 @@ function eventsHUD(){
 }
 function waveSize(){return Waves.plan(day).size;}
 function sync(){
+ army.refresh();
  eventsHUD();
  const l=selected?.level,work=selected?.work;
  const left=work?Math.ceil((work.total-work.tick)/6):0;
@@ -600,7 +612,7 @@ function sync(){
  $("tower").className=mode?"active":"";
  $("tower").setAttribute("aria-pressed",String(!!mode));
  $("context").hidden=!selected&&!mode;
- if(mode)$("inspect").textContent="Башня · "+levels[0].cost+" золота";
+ if(mode)$("inspect").textContent=mode==="camp"?"Казармы · Выберите место":"Башня · "+levels[0].cost+" золота";
  $("switchRole").hidden=selected?.type!=="tower"||l<4||!!work||active;
  $("context").classList.toggle("specialized",!$("switchRole").hidden);
  $("upgrade").hidden=!selected||l===5||!!work;
@@ -650,6 +662,11 @@ function sync(){
 }
 function place(x,y){
  if(ended)return;
+ if(mode==="camp"){
+  if(!army.place(x,y)){message("Выберите подсвеченное место во дворе.");return;}
+  built++;mode=null;message("Казармы · Строительство началось");sync();return;
+ }
+ if(!mode&&army.camp&&Math.hypot(x-army.camp.x,y-army.camp.y)<Math.max(42,17/z)){army.open();return;}
  if(mode==="hedge"){hover=[Math.round(x/20)*20,Math.round(y/20)*20];return;}
  if(!mode){
   selected=buildings.filter(b=>b.type==="tower").concat(hedges.list).sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y)).find(b=>Math.hypot(x-b.x,y-b.y)<Math.max(24,16/z))||null;
@@ -777,7 +794,7 @@ function reportWave(result){
  reportTimer=setTimeout(()=>report.hidden=true,6500);
 
 }
-function newGame(){campaign=Progress.create();roundLedger=null;awards=Economy.totals();$("report").hidden=true;chief=null;mason.reset();hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=gameRandom(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
+function newGame(){army.reset();campaign=Progress.create();roundLedger=null;awards=Economy.totals();$("report").hidden=true;chief=null;mason.reset();hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=gameRandom(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
 function defeat(){
  ended=true;active=false;mode=hover=selected=null;
  Sound.stop();pts.clear();gesture=null;
@@ -1398,6 +1415,11 @@ for(let j=0;j<=MH/160;j++)for(let i=0;i<=MW/160;i++){
 const nav=createNavigation({siege,frontier,fixed,dist,cols,cell,gx,gy,offsets,queue,X:KX,Y:KY});
 let sources=[],posts=[],front=0,dangerX=0;
 let moveSerial=0,travelTime=0,lastMove=1/60;
+const army=createArmy({X:KX,Y:KY,$,cell,gx,gy,dist,cols,nav,visible,active:()=>active||ended,
+ gold:()=>resources.gold,pay:n=>{if(resources.gold<n)return false;resources.gold-=n;return true},
+ changed:change,layout:routes,clear(){mode=selected=hover=null;sync()},
+ pick(m){mode=m;if(m==="camp"){cx=KX;cy=KY;z=Math.min(2,Math.min(W,H)/650);clamp()}sync()}
+});
 function updateHedgeRoutes(){
  nav.obstacles(hedges.list);
  for(const f of foes){f.recover=0;f.best=Infinity;f.repath=true;}
@@ -1406,6 +1428,7 @@ function routes(){
  dist.fill(0);
  for(let i=0;i<fixed.length;i++)if(fixed[i])dist[i]=-1;
  for(const b of buildings)block(dist,b.x,b.y,b.type==='tower'?26:42,b.type==='tower'?26:40);
+ if(army.camp)block(dist,army.camp.x,army.camp.y,35,26);
  nav.geometry(fortScale,gateHP,day);
  nav.flood();nav.remember();nav.obstacles(hedges.list);
  sources=[[],[],[]];
@@ -1713,6 +1736,7 @@ function update(dt){if(paused||ended)return;clock+=dt;impacts.tick(clock);
  hedges.advance(active?1:rate,foes);
  if(hedges.changed())updateHedgeRoutes();
  construction.advance(active?1:rate);
+ army.advance(active?1:rate);
  if(renovation.advance(active?1:rate,ranks)){
   setCastle();routes();
   if(council.open){development.render(ranks,resources.gold,active,renovation.jobs);}
@@ -1769,7 +1793,8 @@ if(active){
   checkpoint();
   if(won){
    paused=true;accumulator=0;
-   if(council.open)council.close();
+   if($("armyPanel").open)$("armyPanel").close();
+ if(council.open)council.close();
    if(picker.open)picker.close();
    $("triumph").showModal();
   }
@@ -1792,6 +1817,7 @@ let collapsing=false;
 function collapse(){
  if(picker.open)picker.close();
  logProgress();running=false;saves.finish(day);
+ if($("armyPanel").open)$("armyPanel").close();
  if(council.open)council.close();
  ended=true;active=false;collapsing=true;mode=hover=selected=null;
  pts.clear();gesture=null;
@@ -1920,7 +1946,7 @@ function drawUnits(){
 }
 function draw(){c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-cx,-cy);landscape();Atmosphere.land(c,cx,cy,z,W,H,paintTree);
 if(selected?.type==="tower"){ellipse(c,selected.x,selected.y,roles.stats(selected).range,roles.stats(selected).range,"#f2d98922");c.strokeStyle="#f2d989";c.lineWidth=1/z;c.stroke();}
-if(visible(KX,KY,472)){fortress();siege.effects(c,fortScale);}for(const b of buildings)if(visible(b.x,b.y))building(b);
+if(visible(KX,KY,472)){fortress();siege.effects(c,fortScale);}army.paint(c,z,mode);for(const b of buildings)if(visible(b.x,b.y))building(b);
 for(const b of hedges.debris)if(visible(b.x,b.y))hedges.draw(c,b,z);
 for(const b of hedges.list)if(visible(b.x,b.y))hedges.draw(c,b,z);
 impacts.ground(c,clock,z,visible,Characters.fallen);drawUnits();impacts.air(c,clock,z,visible);
@@ -2135,6 +2161,7 @@ function pauseRun(){
  if(!running||ended||paused)return;
  paused=true;prev=accumulator=0;pts.clear();gesture=null;
  Sound.suspend();if(active)logProgress();checkpoint();
+ if($("armyPanel").open)$("armyPanel").close();
  if(council.open)council.close();
  if(picker.open)picker.close();
  $("resumeGame").showModal();
