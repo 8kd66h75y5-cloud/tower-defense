@@ -138,10 +138,10 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  <button id="again">Играть снова</button><button id="homeButton">Главное меню</button>
 </dialog>
 <div id="curtain"></div>
-<script src="barracks.js?v=24"></script><script src="soldiers.js?v=24"></script><script src="army.js?v=24"></script>
+<script src="barracks.js?v=24"></script><script src="soldiers.js?v=24"></script><script src="tactics.js?v=24"></script><script src="army.js?v=24"></script>
 <script src="settings.js?v=8"></script>
 <script src="enemies.js?v=22"></script>
-<script src="audio.js?v=23"></script>
+<script src="audio.js?v=24"></script>
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=151"></script>
 <script src="hedgehogs.js?v=19.1"></script>
@@ -609,10 +609,11 @@ function sync(){
  $("wave").hidden=active;
  $("wave").disabled=!!wait||active||ended||paused;
  $("gold").textContent=resources.gold;
- $("tower").className=mode?"active":"";
+ $("armyButton").className=mode==="camp"||mode==="rally"?"active":"";
+ $("tower").className=mode==="tower"?"active":"";
  $("tower").setAttribute("aria-pressed",String(!!mode));
  $("context").hidden=!selected&&!mode;
- if(mode)$("inspect").textContent=mode==="camp"?"Казармы · Выберите место":"Башня · "+levels[0].cost+" золота";
+ if(mode)$("inspect").textContent=mode==="rally"?"Отряд · Выберите позицию":mode==="camp"?"Казармы · Выберите место":"Башня · "+levels[0].cost+" золота";
  $("switchRole").hidden=selected?.type!=="tower"||l<4||!!work||active;
  $("context").classList.toggle("specialized",!$("switchRole").hidden);
  $("upgrade").hidden=!selected||l===5||!!work;
@@ -662,6 +663,10 @@ function sync(){
 }
 function place(x,y){
  if(ended)return;
+ if(mode==="rally"){
+  if(!army.rally(x,y)){message("Нужен доступный участок в пределах 1200 от центра.");return;}
+  mode=hover=null;message("Позиция назначена");sync();return;
+ }
  if(mode==="camp"){
   if(!army.place(x,y)){message("Выберите подсвеченное место во дворе.");return;}
   built++;mode=null;message("Казармы · Строительство началось");sync();return;
@@ -705,10 +710,12 @@ function clearGround(x,y,road=false){
  return true;
 }
 function canBuild(x,y){
+ if(army.units.some(s=>Math.hypot(s.x-x,s.y-y)<65))return false;
  return hedges.list.every(b=>Math.hypot(x-b.x,y-b.y)>60)&&resources.gold>=levels[0].cost&&clearGround(x,y)&&Math.hypot(x-KX,y-KY)>475&&
  (x>ENTRY+40||Math.abs(y-mainY(x))>87)&&buildings.every(b=>Math.hypot(x-b.x,y-b.y)>(b.type==="tower"?55:70))&&foes.every(f=>Math.hypot(x-f.x,y-f.y)>70);
 }
 function validHedge(x,y){
+ if(army.units.some(s=>Math.hypot(s.x-x,s.y-y)<48))return false;
  return clearGround(x,y,true)&&Math.hypot(x-KX,y-KY)>475&&
   buildings.every(b=>Math.hypot(x-b.x,y-b.y)>(b.type==="tower"?60:76))&&
   hedges.list.every(b=>Math.hypot(x-b.x,y-b.y)>=60)&&
@@ -1417,14 +1424,29 @@ let sources=[],posts=[],front=0,dangerX=0;
 let moveSerial=0,travelTime=0,lastMove=1/60;
 const army=createArmy({X:KX,Y:KY,$,cell,gx,gy,dist,cols,nav,visible,active:()=>active||ended,
  gold:()=>resources.gold,pay:n=>{if(resources.gold<n)return false;resources.gold-=n;return true},
- changed:change,layout:routes,clear(){mode=selected=hover=null;sync()},
+ changed:change,layout:routes,gateX:()=>gateX,base:()=>Enemies.capacity("orc",day),grid:()=>crowd,
+ strike(s,f,damage,bow){
+  if(bow){
+   const a=spareArrows.pop()||{};
+   a.x=s.x;a.y=s.y;a.t=0;a.f=f;a.duration=.09+Math.hypot(s.x-f.x,s.y-f.y)/880;
+   a.dx=f.x+f.vx*a.duration-s.x;a.dy=f.y+f.vy*a.duration-s.y;
+   a.arc=Math.min(36,Math.abs(a.dx)*.5+Math.abs(a.dy)*.4);
+   a.damage=Enemies.arrow(f,damage);f.reserved+=a.damage;arrows.push(a);Sound.play("release",s);
+  }else{
+   Sound.play("clash",s);impacts.hit(f,clock,f.x-s.x,f.y-s.y,f.hp<=damage);
+   if((f.hp-=damage)<=1e-8)reward(f);
+  }
+ },
+clear(){mode=selected=hover=null;sync()},
  pick(m){mode=m;if(m==="camp"){cx=KX;cy=KY;z=Math.min(2,Math.min(W,H)/650);clamp()}sync()}
 });
 function updateHedgeRoutes(){
+ army.invalidate();
  nav.obstacles(hedges.list);
  for(const f of foes){f.recover=0;f.best=Infinity;f.repath=true;}
 }
 function routes(){
+ army.invalidate();
  dist.fill(0);
  for(let i=0;i<fixed.length;i++)if(fixed[i])dist[i]=-1;
  for(const b of buildings)block(dist,b.x,b.y,b.type==='tower'?26:42,b.type==='tower'?26:40);
@@ -1612,7 +1634,7 @@ function advance(dt){
   f.bin=id;
   f.ox=f.x;f.oy=f.y;f.oldHeading=f.facing;
   if(f.kind==="shaman"||f.kind==="chief")Enemies.support(f,crowd,clock);
-  planMove(f,dt);
+  if(!f.rival||!army.engage(f,dt,clock))planMove(f,dt);
   const nx=f.x,ny=f.y,u=nx-f.ox,v=ny-f.oy;
   f.x=f.ox;f.y=f.oy;
   if(!u&&!v){front=Math.max(front,f.x);f.vx=f.vy=0;f.motion*=.8;f.facing=f.dir;continue;}
@@ -1719,7 +1741,7 @@ function volley(){
  c.restore();
 }
 function wave(){if(renovation.seconds||Menu.active||active||ended||paused)return;checkpoint();
- $("report").hidden=true;roundLedger=Economy.begin(day,cleared,earn,hallHP);
+ mode=hover=null;$("report").hidden=true;roundLedger=Economy.begin(day,cleared,earn,hallHP);
  mason.stop();routes();Sound.play(Waves.plan(day).event?"alarm":"horn");active=true;spawned=0;spawnTimer=0;remaining=waveSize();message("");sync();}
 function update(dt){if(paused||ended)return;clock+=dt;impacts.tick(clock);
  // Waves already scale the number of 60 Hz simulation steps. Between
@@ -1737,6 +1759,7 @@ function update(dt){if(paused||ended)return;clock+=dt;impacts.tick(clock);
  if(hedges.changed())updateHedgeRoutes();
  construction.advance(active?1:rate);
  army.advance(active?1:rate);
+ if(!active)army.step(dt,clock,false,rate);
  if(renovation.advance(active?1:rate,ranks)){
   setCastle();routes();
   if(council.open){development.render(ranks,resources.gold,active,renovation.jobs);}
@@ -1767,7 +1790,7 @@ if(active){
    }
   }
   lastMove=travelTime;
-  advance(lastMove);travelTime=0;
+  advance(lastMove);army.step(lastMove,clock,true,rate);travelTime=0;
   if(hedges.changed())updateHedgeRoutes();
   wallHP=siege.lowest;
 
@@ -1957,7 +1980,7 @@ if(mode==="hedge"&&hover){
  c.save();c.globalAlpha=.78;hedges.draw(c,{x,y,level:1,angle:hedges.angle},z,true);c.restore();
  c.lineWidth=2/z;c.strokeStyle=valid?"#c8ed9c":"#ff8b67";c.strokeRect(x-30,y-30,60,60);
 }else
-if(mode&&hover){c.globalAlpha=.6;building({type:mode,x:hover[0],y:hover[1]});c.globalAlpha=1;c.strokeStyle=canBuild(...hover)?"#dce4a8":"#bc7764";c.lineWidth=2;c.strokeRect(hover[0]-19,hover[1]-19,38,38);}c.restore();Atmosphere.sky(c,W,H,D,cx,cy,z);}
+if(mode==="tower"&&hover){c.globalAlpha=.6;building({type:mode,x:hover[0],y:hover[1]});c.globalAlpha=1;c.strokeStyle=canBuild(...hover)?"#dce4a8":"#bc7764";c.lineWidth=2;c.strokeRect(hover[0]-19,hover[1]-19,38,38);}c.restore();Atmosphere.sky(c,W,H,D,cx,cy,z);}
 function zoom(n,x=W/2,y=H/2){let a=world(x,y);z=Math.max(minimum(),Math.min(4,n));cx=a[0]-(x-W/2)/z;cy=a[1]-(y-H/2)/z;clamp();}
 let rate=2,accumulator=0;
 $("speed").onclick=()=>{rate=rate%3+1;Sound.speed(rate);$("speed").textContent="×"+rate;};

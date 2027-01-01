@@ -84,7 +84,7 @@ function createSoldiers(){
   if(l>0){
    c.globalAlpha*=l;
    c.fillStyle="#221d1855";c.beginPath();c.ellipse(-1,1,sizeWorld*.34,sizeWorld*.32,0,0,7);c.fill();
-   const pose=fall?(fall>.24?14:13):s.hit>0?12:s.attack>0?Math.min(11,8+Math.floor((.34-s.attack)*11)):
+   const pose=fall?(fall>.24?14:13):s.hit>.28?12:s.attack>0?Math.min(11,8+Math.floor((.34-s.attack)*11)):
     s.walk>1?Math.floor(s.stride)%8:0;
    const w=sizeWorld*2.1*(1+.018*Math.sin(t*3+s.id));
    c.drawImage(frame(s.k,pose,s.id%2),(pose%5)*size,Math.floor(pose/5)*size,size,size,-w/2,-w/2,w,w);

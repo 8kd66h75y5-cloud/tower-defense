@@ -11,6 +11,7 @@ function createArmy(env){
  const art=createSoldiers();
  const units=[],queue=[],groups=[],panel=$("armyPanel"),names=["Оборона","Атака","Отступление"];
  let camp=null,group=0,batch=1,timer=0,serial=0,refreshAt=0;
+ const tactics=createTactics(env,groups,units,types,art);
  const cap=()=>tiers[camp?.level||0].cap;
  function reset(){
   art.reset();camp=null;group=serial=timer=0;batch=1;units.length=queue.length=groups.length=0;
@@ -54,7 +55,7 @@ function createArmy(env){
    if(camp.ticks>end){camp.level++;camp.ticks=0;env.changed();}
   }
   if(queue.length&&(timer+=ticks)>=90){
-   const x=camp.x,y=camp.y+40;
+   const x=camp.x,y=camp.y+60;
    if(!units.some(s=>(s.x-x)**2+(s.y-y)**2<14**2)){
     timer=0;spawn(queue.shift(),x,y);env.changed();
    }else timer=90;
@@ -105,6 +106,14 @@ function createArmy(env){
   row.innerHTML='<span><b>'+v.name+'</b> · Ур. '+v.level+' · '+v.cost+' зол.<small>HP ×'+v.hp+' · Скор. ×'+v.speed+' · Урон ×'+v.damage+'<br>'+v.info+'</small></span>';
   b.onclick=()=>hire(i);row.append(b);$("roster").append(row);
  });
+ for(let i=0;i<4;i++){
+  const b=document.createElement("button");b.textContent=names[i]||"Назначить позицию";
+  b.onclick=()=>{
+   if(i===3){panel.close();env.pick("rally");return;}
+   tactics.order(group,i);render();
+  };
+  $("orders").append(b);
+ }
  $("armyButton").onclick=open;
  $("armyClose").onclick=()=>panel.close();
  $("buildCamp").onclick=()=>{panel.close();env.pick("camp")};
@@ -115,8 +124,13 @@ function createArmy(env){
     c.fillStyle="#cfe38488";c.fillRect(x-9,y-9,18,18);
    }
   }
+  if(mode==="rally"){
+   const g=groups[group];
+   c.save();c.strokeStyle="#ffe0a6";c.lineWidth=2/z;c.setLineDash([6/z,4/z]);
+   c.beginPath();c.arc(g.x,g.y,40,0,Math.PI*2);c.stroke();c.restore();
+  }
   if(camp&&env.visible(camp.x,camp.y,70))draw(c,camp,z);
  }
- return {paintUnits(c,z,t){art.paint(c,z,units,t,env.visible)},get camp(){return camp},units,groups,queue,open,place,paint,reset,advance,refresh,
+ return {...tactics,rally(x,y){return tactics.order(group,groups[group].mode===1?1:0,x,y)},paintUnits(c,z,t){art.paint(c,z,units,t,env.visible)},get camp(){return camp},units,groups,queue,open,place,paint,reset,advance,refresh,
   get busy(){return !!camp?.ticks||!!queue.length}};
 }

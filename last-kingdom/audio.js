@@ -62,7 +62,7 @@ const Sound=(()=>{
  }
  // Five soft, non-metallic takes per event. Keep the existing spatial
  // buses and channel limits. Each buffer is created only once per session.
- const takesByEvent={hammer:[],layStone:[],timber:[],release:[],flight:[],hit:[],crack:[],splinter:[],masonry:[],collapse:[]};
+ const takesByEvent={order:[],boots:[],clash:[],hammer:[],layStone:[],timber:[],release:[],flight:[],hit:[],crack:[],splinter:[],masonry:[],collapse:[]};
  // Short woody fractures and overlapping, progressively smaller stone falls.
  function fractures(){
   for(const name of ["crack","splinter","masonry","collapse"]){
@@ -92,6 +92,9 @@ const Sound=(()=>{
  function workSounds(){
   for(let i=0;i<3;i++){
    const k=1+i*.086;
+   takesByEvent.boots.push(sample(.17,(t,n,low)=>.23*(low+n*.13)*Math.exp(-27*t)));
+   takesByEvent.clash.push(sample(.23,(t,n,low)=>.15*(Math.sin(t*920*k)+.47*Math.sin(t*3210*k)+low+n*.42)*Math.exp(-21*t)));
+   takesByEvent.order.push(sample(.26,(t,n,low)=>.18*(low+Math.sin(1440*t*k))*Math.exp(-21*t)+.12*n*Math.exp(-52*Math.abs(t-.09))));
    takesByEvent.hammer.push(sample(.15,(t,n,low)=>{
     const u=t*k;
     return (.54*Math.sin(1650*u)+.31*Math.sin(2910*u)+low*1.6)*Math.exp(-41*u)
