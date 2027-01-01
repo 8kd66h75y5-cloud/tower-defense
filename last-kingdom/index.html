@@ -1982,11 +1982,11 @@ function snapshot(){
   if(b.type!=="tower"&&b.type!=="hedge")continue;
   const w=b.work;
   sites.push({type:b.type,x:b.x,y:b.y,level:b.level,
-   ...(b.type==="tower"?{cd:b.cd}:{hp:b.hp,angle:b.angle}),
-   work:w?{to:w.to,tick:w.tick,beat:w.beat}:null});
+   ...(b.type==="tower"?{cd:Math.max(0,b.cd),role:b.role}:{hp:b.hp,angle:b.angle}),
+   work:w?{to:w.to,tick:w.tick,beat:w.beat,role:w.role}:null});
  }
  const jobs=Array.from(renovation.jobs.values(),({key,ticks,beat,beatIndex})=>({key,ticks,beat,beatIndex}));
- return {day,formation:Waves.version,completed:day-1,gold:resources.gold,played,clock,rate,cleared,built,earn,
+ return {day,awards:{...awards},formation:Waves.version,completed:day-1,gold:resources.gold,played,clock,rate,cleared,built,earn,
   seed:random.state(),moveSerial,front,travelTime,lastMove,ranks:{...ranks},gateHP,hallHP,
   walls:siege.walls.map(s=>s.hp),guards:guards.map(b=>b.cd),jobs,sites,master:mason.snapshot()};
 }
@@ -2003,9 +2003,10 @@ function validRun(d){
  if(!num(d.gateHP,stage("gate").gate)||!num(d.hallHP,stage("hall").hall)||!d.hallHP||
    !array(d.walls,7)||!d.walls.every(h=>num(h,stage("wall").wall))||
    !array(d.guards,stage("archers").count)||!d.guards.every(cd=>num(cd,1)))return false;
+ if(d.awards!==undefined&&(!d.awards||!Object.keys(Economy.bonuses).every(k=>int(d.awards[k],d.completed))))return false;
  const m=d.master,j=m?.job;
- if(!m||!int(m.level,2)||!num(m.spent,[2400,4200,7000][m.level])||
-    !["gate","wall"].includes(m.priority)||typeof m.ready!=="boolean")return false;
+ if(!m||!int(m.level,4)||!num(m.spent,mason.tiers[m.level].budget)||
+    !["gate","wall","damage"].includes(m.priority)||typeof m.ready!=="boolean")return false;
  if(j!==null&&(!j||!m.ready||!int(j.side,7)||!int(j.elapsed,5000)||!int(j.nextSound,5100)||
     !num(j.initial,j.side===3?d.gateHP:d.walls[j.side-(j.side>3?1:0)])||!num(j.repair,300)))return false;
  if(!Array.isArray(d.jobs)||d.jobs.length>6||new Set(d.jobs.map(v=>v.key)).size!==d.jobs.length)return false;
@@ -2022,8 +2023,14 @@ function validRun(d){
   occupiedSites.add(id);
   if(tower?!num(b.cd,1):(!num(b.angle,TAU)||b.x%20||b.y%20||
      (b.level?!(num(b.hp,hedges.levels[b.level].hp)&&b.hp>0):b.hp!==0||!w)))return false;
+  const validRole=k=>typeof k==="string"&&Object.prototype.hasOwnProperty.call(roles.types,k);
+  if(b.role!==undefined&&(!tower||b.level<4||!validRole(b.role)))return false;
   if(w!==null){
-   if(!w||!int(w.to,5,1)||!(w.to===b.level+1||tower&&b.level===1&&w.to===1))return false;
+   if(!w||!int(w.to,5,1))return false;
+   if(w.role!==undefined&&(!tower||w.to<4||!validRole(w.role)))return false;
+   const refit=tower&&b.level>=4&&w.to===b.level&&w.role&&w.role!==b.role;
+   if(!(refit||w.to===b.level+1||tower&&b.level===1&&w.to===1))return false;
+   if(tower&&b.level===4&&w.to===5&&w.role!==b.role)return false;
    const total=60*(tower?construction.seconds[w.to]:hedges.levels[w.to].seconds);
    if(!int(w.tick,total)||!int(w.beat,total+64))return false;
   }
@@ -2031,6 +2038,7 @@ function validRun(d){
  return true;
 }
 function restoreRun(d){
+ awards=d.awards?{...d.awards}:Economy.totals();
  day=d.day;resources.gold=d.gold;played=d.played;clock=d.clock;rate=d.rate;
  cleared=d.cleared;built=d.built;earn=d.earn;random=gameRandom(d.seed);
  moveSerial=d.moveSerial;front=d.front;travelTime=d.travelTime;lastMove=d.lastMove;
@@ -2044,8 +2052,10 @@ function restoreRun(d){
   const {type,x,y,level,work}=site;
   const b={type,x,y,level};
   if(type==="tower"){
-   b.cd=site.cd;buildings.push(b);
-   if(work)construction.start(b,work.to);
+   b.cd=site.cd;
+   if(level>=4)b.role=site.role||"general";
+   buildings.push(b);
+   if(work)construction.start(b,work.to,work.to>=4?work.role||"general":undefined);
   }else{
    b.angle=site.angle;b.hp=site.hp;hedges.list.push(b);
    if(work)hedges.start(b,work.to);

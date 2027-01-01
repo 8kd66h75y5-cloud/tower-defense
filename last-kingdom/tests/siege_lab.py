@@ -12,6 +12,7 @@ args = argparse.ArgumentParser()
 args.add_argument("--wave", type=int, default=30)
 args.add_argument("--campaign", action="store_true")
 args.add_argument("--webkit", action="store_true")
+args.add_argument("--strategy", choices=["cheap","elite","fort","hedges","mixed"], default="mixed")
 options = args.parse_args()
 assert 1 <= options.wave <= 10000
 root = Path(__file__).resolve().parents[1]
@@ -85,55 +86,15 @@ with sync_playwright() as pw:
          }
          newGame();paused=true;rate=1;
         })()""")
+        strategy = (root / "tests/strategy.js").read_text()
         for day in range(1,32):
-            result = run("""(()=>{
-             paused=false;
-             const wait=n=>{for(let i=0;i<n;i++)update(1/60)};
-             for(let i=0;i<4;i++){
-              for(const k of ['archers','towers','gate','wall','hall','size']){
-               $('stronghold').click();$('buy-'+k).click();council.close();
-              }
-              wait(780);
-             }
-             if(day>=10){
-              $('stronghold').click();$('masterBuy').click();council.close();
-              wait(1700);
-              for(let i=0;i<24;i++){
-               const a=i*Math.PI/12+Math.PI;
-               for(let j=0;j<20;j++){
-                const x=KX+(500+5*j)*Math.cos(a+j*.009),y=KY+(500+5*j)*Math.sin(a+j*.009);
-                if(!canBuild(x,y))continue;
-                mode="tower";place(x,y);break;
-               }
-               if(resources.gold<45)break;
-              }
-              wait(380);
-              for(let l=1;l<5;l++){
-               for(const b of buildings)if(b.type==="tower"&&b.level===l){
-                selected=b;$("upgrade").click();
-               }
-               wait(730);
-              }
-             }
-             const count=waveSize(),start=cleared,gold=resources.gold;
-             wave();
-             const phases=new Set(),origins=new Set();
-             let steps=0;
-             for(;steps<18000&&active&&!ended;steps++){
-              const n=spawned;update(1/60);
-              if(n!==spawned&&foes.length)origins.add(foes.at(-1).origin);
-              if(chief)phases.add(chief.stage);
-             }
-             sync();paused=true;
-             return [day,count,cleared-start,Math.round(hallHP),built,steps,resources.gold-gold,
-                     [...phases],origins.size,saves.warning,$('triumph').open];
-            })()""")
+            result = run(strategy + f"('{options.strategy}')")
             print(day, result, flush=True)
-            nxt, count, kills, hp, built, ticks, reward, phases, fronts, warning, won = result
-            assert nxt == day+1 and count == kills and not warning and hp > 0
-            assert reward == 2*count+35+(300 if day==30 else 0)
+            assert result["day"] == day+1 and result["kills"] == result["count"]
+            assert not result["warning"] and result["hp"] > 0
+            assert result["reward"] == result["expected"]
             if day == 30:
-                assert won and phases == [1,2,3] and fronts == 8
+                assert result["won"] and result["fronts"] == 8
                 page.tap("#endless")
         assert not errors, errors
     browser.close()

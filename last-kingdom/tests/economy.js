@@ -17,3 +17,16 @@ for(let d=1;d<=30;d++){
  if(d%5===0)console.log({day:d,kills,old,income});
 }
 console.log(classes,counts);
+const assert=require("node:assert/strict");
+assert.equal(income,12869);
+assert.equal(old,13296);
+const damaged=Economy.begin(5,100,500,3800);
+damaged.breaches=2;
+damaged.lost=3;
+const stats=Economy.totals();
+const report=Economy.settle(damaged,110,510,3799,false,stats);
+assert.equal(report.lost,5);
+assert.equal(report.kills,10);
+assert.equal(report.gold,95);
+assert.equal(stats.intact+stats.safe,0);
+assert.equal(stats.special,1);
