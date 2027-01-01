@@ -1,6 +1,12 @@
 // Inject only in the Playwright sandbox. Purchases use gold earned in the run.
 (strategy=>{
- const wait=n=>{for(let i=0;i<n;i++)update(1/60)};
+ let preparation=0;
+ const wait=n=>{
+  for(let i=0;i<n;i++){
+   if(!renovation.jobs.size&&!hedges.list.some(b=>b.work)&&!buildings.some(b=>b.work))break;
+   preparation++;played+=1/60;update(1/60);
+  }
+ };
  const towers=()=>buildings.filter(b=>b.type==="tower");
  const cheap=strategy==="cheap",fort=strategy==="fort",elite=strategy==="elite",stakes=strategy==="hedges";
  paused=false;rate=3;
@@ -61,12 +67,13 @@
   if(!fort&&day>=12)invest(["wall","gate","hall","size"]);
  }
  wait(630);
+ for(let i=0;i<180;i++){preparation++;played+=1/60;update(1/60);}
  const count=waveSize(),start=cleared,gold=resources.gold,before={...awards};
  wave();
  const phases=new Set(),origins=new Set();
  let steps=0;
  for(;steps<18000&&active&&!ended;steps++){
-  const n=spawned;update(1/60);
+  const n=spawned;played+=1/(60*rate);update(1/60);
   if(n!==spawned&&foes.length)origins.add(foes.at(-1).origin);
   if(chief)phases.add(chief.stage);
  }
@@ -77,6 +84,6 @@
  for(const k in before)expected+=Economy.bonuses[k]*(awards[k]-before[k]);
  return {day,count,kills:cleared-start,hp:Math.round(hallHP),towers:towers().length,
   max:towers().filter(b=>b.level===5).length,hedges:hedges.list.length,bank:resources.gold,earned:earn,
-  awards,steps,reward:resources.gold-gold,expected,phases:[...phases],fronts:origins.size,
+  awards,preparation,steps,played,reward:resources.gold-gold,expected,phases:[...phases],fronts:origins.size,
   warning:saves.warning,won:$("triumph").open};
 })

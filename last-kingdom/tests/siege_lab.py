@@ -38,6 +38,8 @@ with sync_playwright() as pw:
     page.set_default_timeout(60000)
     page.goto(url)
     page.tap("#play")
+    page.tap("#beginChapter")
+    page.tap("#skipIntro")
     page.wait_for_function("!Menu.active")
     def run(code):
         return page.evaluate("s=>labRun(s)", code)
@@ -95,6 +97,8 @@ with sync_playwright() as pw:
             assert result["reward"] == result["expected"]
             if day == 30:
                 assert result["won"] and result["fronts"] == 8
+                print(run('[Progress.summary(),$("results").textContent]'), flush=True)
+                assert run("Progress.summary().wins===1")
                 page.tap("#endless")
         assert not errors, errors
     browser.close()

@@ -191,7 +191,7 @@ const Sound=(()=>{
   }
   const src=ctx.createBufferSource(),gain=channel(ambient);
   src.buffer=score;src.loop=true;src.connect(gain);src.start();
-  music={src,gain};smooth(gain.gain,.56,.63);
+  music={src,gain};smooth(gain.gain,document.getElementById("prologue")?.open ? .28 : .56,.63);
   src.onended=()=>{src.disconnect();gain.disconnect();};
  }
  function menuFade(){
@@ -395,5 +395,5 @@ const Sound=(()=>{
   else if(ctx)unlock();
  });
  function suspend(){if(ctx)ctx.suspend().catch(()=>{});}
- return {menuReturn,menuFade,menuClick,menuMix,suspend,speed,unlock,listener,volume,play,mix,stop,flight,landed};
+ return {prologue(){if(music)smooth(music.gain.gain,.28,.8);},menuReturn,menuFade,menuClick,menuMix,suspend,speed,unlock,listener,volume,play,mix,stop,flight,landed};
 })();

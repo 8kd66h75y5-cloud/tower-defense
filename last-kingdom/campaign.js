@@ -55,7 +55,7 @@ const Campaign=(()=>{
   $("atlas").close();
   if(Progress.data.intro){launch();return;}
   const intro=$("prologue");
-  intro.showModal();
+  intro.showModal();Sound.prologue();
   const timer=setTimeout(skip,18000);
   function skip(){
    if(!intro.open)return;

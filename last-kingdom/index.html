@@ -49,7 +49,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <dialog id="triumph" class="journal" aria-labelledby="triumphTitle">
  <h2 id="triumphTitle">Последний бастион · Победа</h2>
  <div id="wonStars"></div><div id="results"></div>
- <strong id="victoryTotal"></strong>
+
  <button id="endless">Продолжить в бесконечном режиме</button>
  <button id="toMenu">К кампании</button> <button id="replay">Пройти заново</button>
 </dialog>
@@ -105,7 +105,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
   <div id="loadSlot" hidden><p id="slotDetails"></p>
    <button id="openSlot">Продолжить</button>
   </div>
-  <section id="files"><h3>Сохранение игры</h3>
+  <section id="files"><h3>Прохождение и профиль</h3>
    <button id="export">Экспорт</button> <button id="import">Импорт</button>
    <input type="file" id="file" accept=".json,application/json" hidden>
    <p id="fileStatus" role="status"></p><div id="record"></div>
@@ -130,7 +130,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <div id="curtain"></div>
 <script src="settings.js?v=8"></script>
 <script src="enemies.js?v=22"></script>
-<script src="audio.js?v=21.1"></script>
+<script src="audio.js?v=23"></script>
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=151"></script>
 <script src="hedgehogs.js?v=19.1"></script>
@@ -775,7 +775,7 @@ function reportWave(result){
   "\n"+(extras.join(" · ")||"Без бонусов");
  clearTimeout(reportTimer);report.hidden=false;
  reportTimer=setTimeout(()=>report.hidden=true,6500);
- if(day===30)$("victoryTotal").textContent=report.textContent;
+
 }
 function newGame(){campaign=Progress.create();roundLedger=null;awards=Economy.totals();$("report").hidden=true;chief=null;mason.reset();hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=gameRandom(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
 function defeat(){
@@ -1528,7 +1528,9 @@ function planMove(f,dt){
   else if(goal===9)hallHP=Math.max(0,hallHP-damage);
   else if(goal===4){
    gateHP=Math.max(0,gateHP-damage);
-   if(!gateHP){campaign.gate=false;if(roundLedger)roundLedger.breaches++;routes();message("Ворота пали. Защитите ратушу!");}
+   if(!gateHP){
+    if(campaign.gate!==false){campaign.gate=false;logProgress();}
+    if(roundLedger)roundLedger.breaches++;routes();message("Ворота пали. Защитите ратушу!");}
   }else{
    const side=siege.sides[goal-1];
    siege.strike(side,damage,fortScale);
@@ -2121,7 +2123,7 @@ function change(){
 }
 function startRun(data){
  newGame();running=true;working=false;
- if(data)restoreRun(data);
+ if(data){restoreRun(data);logProgress();}
  else notify(saves.write(snapshot(),true)?"Сохранено":saves.warning);
  focus();prev=0;draw();
  if(document.hidden)pauseRun();

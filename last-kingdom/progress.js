@@ -10,16 +10,16 @@ const Progress=(()=>{
   number(r.lost)&&typeof r.tower==="boolean"&&typeof r.legacy==="boolean";
  function valid(p){
   if(!p||p.version!==1||typeof p.intro!=="boolean"||!p.runs||typeof p.runs!=="object"||Array.isArray(p.runs))return false;
-  return Object.entries(p.runs).every(([id,r])=>idOK(id)&&r&&typeof r.tower==="boolean"&&
+  return Object.entries(p.runs).every(([id,r])=>idOK(id)&&r&&typeof r.tower==="boolean"&&typeof r.broken==="boolean"&&
    [r.seconds,r.kills,r.waves,r.stars,r.best].every(number)&&r.stars<=3&&(!r.stars||r.waves>=30));
  }
  function combine(p){
   if(!valid(p))throw Error("Некорректный профиль");
   profile.intro||=p.intro;
   for(const [id,r] of Object.entries(p.runs)){
-   const a=profile.runs[id]??={seconds:0,kills:0,waves:0,stars:0,best:0,tower:false};
+   const a=profile.runs[id]??={seconds:0,kills:0,waves:0,stars:0,best:0,tower:false,broken:false};
    for(const k of ["seconds","kills","waves"])a[k]=Math.max(a[k],r[k]);
-   a.tower||=r.tower;
+   a.tower||=r.tower;a.broken||=r.broken;
    if(r.stars>a.stars||r.stars===a.stars&&r.stars&&r.best<a.best){a.stars=r.stars;a.best=r.best;}
   }
  }
@@ -33,15 +33,15 @@ const Progress=(()=>{
  }
  try{read();}catch{warning="Профиль не удалось прочитать.";}
  function create(d){
-  if(d?.campaign)return {...d.campaign};
+  if(d?.campaign)return {...d.campaign,gate:profile.runs[d.campaign.id]?.broken?false:d.campaign.gate};
   const id=d?"legacy-"+d.day+"-"+Math.abs(d.seed)+"-"+d.cleared:
    Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,"0")).join("");
-  return {chapter:1,id,legacy:!!d,gate:!d?true:!d.gateHP?false:d.completed===0||d.awards?.intact===d.completed?true:null,
+  return {chapter:1,id,legacy:!!d,gate:!d?true:profile.runs[id]?.broken||!d.gateHP?false:d.completed===0||d.awards?.intact===d.completed?true:null,
    lost:0,tower:!!d?.sites.some(s=>s.type==="tower"&&s.level===5)};
  }
  function record(c,seconds,kills,waves,stars=0){
   const t=Math.floor(seconds);
-  combine({version:1,intro:true,runs:{[c.id]:{seconds:t,kills,waves,tower:c.tower,stars,best:stars?t:0}}});
+  combine({version:1,intro:true,runs:{[c.id]:{seconds:t,kills,waves,tower:c.tower,broken:c.gate===false,stars,best:stars?t:0}}});
   persist();
  }
  function summary(){
