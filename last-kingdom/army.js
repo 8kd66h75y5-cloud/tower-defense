@@ -10,12 +10,15 @@ function createArmy(env){
  ];
  const art=createSoldiers();
  const units=[],queue=[],groups=[],panel=$("armyPanel"),names=["Оборона","Атака","Отступление"];
- let camp=null,group=0,batch=1,timer=0,serial=0,refreshAt=0;
+ let mark=0,camp=null,group=0,batch=1,timer=0,serial=0,refreshAt=0;
+ env.site=()=>camp;
  const tactics=createTactics(env,groups,units,types,art);
+ const exits=[[0,60],[-20,60],[20,60]];
+ for(const sign of [-1,1])for(let n=-60;n<=60;n+=15)exits.push([sign*60,n],[n,sign*60]);
  const cap=()=>tiers[camp?.level||0].cap;
  function reset(){
-  art.reset();camp=null;group=serial=timer=0;batch=1;units.length=queue.length=groups.length=0;
-  for(let i=0;i<5;i++)groups.push({mode:0,x:X-220,y:Y+(i-2)*62});
+  art.reset();mark=0;camp=null;group=serial=timer=0;batch=1;units.length=queue.length=groups.length=0;
+  for(let i=0;i<5;i++)groups.push({mode:0,...tactics.home(i)});
   panel.close();
  }
  // Keep the entire footprint inside the smallest curtain wall, clear of the keep and gate.
@@ -27,7 +30,9 @@ function createArmy(env){
  function place(x,y){
   x=Math.round(x/20)*20;y=Math.round(y/20)*20;
   if(camp||env.active()||!site(x,y)||!env.pay(150))return false;
-  camp={x,y,level:0,ticks:1};env.layout();env.changed();return true;
+  camp={x,y,level:0,ticks:1};
+  groups.forEach((g,i)=>Object.assign(g,tactics.home(i)));
+  env.layout();env.changed();return true;
  }
  function upgrade(){
   const next=camp&&tiers[camp.level+1];
@@ -55,10 +60,12 @@ function createArmy(env){
    if(camp.ticks>end){camp.level++;camp.ticks=0;env.changed();}
   }
   if(queue.length&&(timer+=ticks)>=90){
-   const x=camp.x,y=camp.y+60;
-   if(!units.some(s=>(s.x-x)**2+(s.y-y)**2<14**2)){
-    timer=0;spawn(queue.shift(),x,y);env.changed();
-   }else timer=90;
+   timer=90;
+   for(const [u,v] of exits){
+    const x=camp.x+u,y=camp.y+v;
+    if(!tactics.point(x,y)||units.some(s=>(s.x-x)**2+(s.y-y)**2<14**2))continue;
+    timer=0;spawn(queue.shift(),x,y);env.changed();break;
+   }
   }
  }
  function render(){
@@ -70,11 +77,13 @@ function createArmy(env){
     "Постройте казармы в отмеченной части двора. Первый уровень вмещает 10 солдат.";
   $("campUp").hidden=!camp||!!camp.ticks||!next;
   if(next){$("campUp").textContent="Улучшить · "+next.cost+" зол. · "+next.sec+" с · "+next.cap+" мест";$("campUp").disabled=active||env.gold()<next.cost;}
-  $("campNote").textContent=active?"Найм и улучшения доступны между волнами.":"Подготовка бойца · 1,5 с. В отряде до 20 бойцов.";
+  $("campNote").textContent=active?"Найм и улучшения доступны между волнами.":count(group)+batch>20?"В отряде 20 мест. Выберите другой отряд или меньшую группу.":"Подготовка бойца · 1,5 с. В отряде до 20 бойцов.";
   $("waiting").textContent=queue.length?"В очереди "+queue.length+" · "+types[queue[0].k].name+" → "+(queue[0].g+1)+" · "+((90-timer)/60).toFixed(1)+" с":"Очередь пуста";
   for(const [i,b] of [...$("groups").children].entries()){
    b.setAttribute("aria-pressed",i===group);
-   b.innerHTML=(i+1)+" · "+count(i)+"<small>"+["Щит","Бой","Тыл"][groups[i].mode]+"</small>";
+   b.setAttribute("aria-label","Отряд "+(i+1)+" · "+count(i)+" · "+names[groups[i].mode]);
+   const value=(i+1)+" · "+count(i)+"<small>"+["Щит","Бой","Тыл"][groups[i].mode]+"</small>";
+   if(b.innerHTML!==value)b.innerHTML=value;
   }
   const team=units.filter(s=>s.g===group);
   const roster=types.map((v,k)=>team.filter(s=>s.k===k).length).map((n,k)=>n?types[k].name+" ×"+n:"").filter(Boolean);
@@ -89,6 +98,8 @@ function createArmy(env){
   });
  }
  function open(){
+  if(!$("roster").querySelector("canvas"))
+   types.forEach((v,i)=>$("roster").children[i].prepend(art.icon(i)));
   env.clear();render();panel.showModal();panel.scrollTop=0;
  }
  function refresh(){
@@ -99,7 +110,7 @@ function createArmy(env){
   const b=document.createElement("button");b.onclick=()=>{group=i;render()};$("groups").append(b);
  }
  for(const n of [1,5,10]){
-  const b=document.createElement("button");b.value=n;b.textContent="×"+n;b.onclick=()=>{batch=n;render()};$("batches").append(b);
+  const b=document.createElement("button");b.setAttribute("aria-label","Нанять "+n);b.value=n;b.textContent="×"+n;b.onclick=()=>{batch=n;render()};$("batches").append(b);
  }
  types.forEach((v,i)=>{
   const row=document.createElement("div"),b=document.createElement("button");
@@ -124,13 +135,67 @@ function createArmy(env){
     c.fillStyle="#cfe38488";c.fillRect(x-9,y-9,18,18);
    }
   }
-  if(mode==="rally"){
+  if(camp&&env.gateClosed()&&units.some(s=>Math.abs(s.x-env.gateX())<41&&Math.abs(s.y-Y)<32)){
+   // A narrow wicket opens only for defenders. The enemy collision stays sealed.
+   c.save();c.translate(env.gateX(),Y);
+   c.fillStyle="#41321e";c.fillRect(-14,-15,28,30);
+   c.fillStyle="#ac8854";c.fillRect(-14,-15,28,3);c.fillRect(-14,12,28,3);
+   c.fillStyle="#2e5265";c.fillRect(-10,-20,18,6);c.restore();
+  }
+  if(mode==="rally"||mark>performance.now()){
    const g=groups[group];
    c.save();c.strokeStyle="#ffe0a6";c.lineWidth=2/z;c.setLineDash([6/z,4/z]);
    c.beginPath();c.arc(g.x,g.y,40,0,Math.PI*2);c.stroke();c.restore();
   }
   if(camp&&env.visible(camp.x,camp.y,70))draw(c,camp,z);
  }
- return {...tactics,rally(x,y){return tactics.order(group,groups[group].mode===1?1:0,x,y)},paintUnits(c,z,t){art.paint(c,z,units,t,env.visible)},get camp(){return camp},units,groups,queue,open,place,paint,reset,advance,refresh,
+ function snapshot(){
+  if(!camp)return null;
+  return {version:1,camp:{...camp},timer,serial,group,
+   groups:groups.map(({mode,x,y})=>({mode,x,y})),queue:queue.map(({k,g})=>({k,g})),
+   units:units.filter(s=>s.hp>0).map(({k,g,x,y,id,hp,cd,exit,angle})=>
+    ({k,g,x,y,id,hp,cd:Math.max(0,cd),exit,angle}))};
+ }
+ function valid(d){
+  if(d==null)return true;
+  const int=(v,n)=>Number.isSafeInteger(v)&&v>=0&&v<=n;
+  const loc=(s,r)=>Number.isFinite(s.x)&&Number.isFinite(s.y)&&Math.abs(s.x-X)<=r&&Math.abs(s.y-Y)<=r;
+  const b=d.camp;
+  if(d.version!==1||!b||!site(b.x,b.y)||!int(b.level,5)||!int(b.ticks,(tiers[b.level+1]?.sec||0)*60)||
+    (!b.level&&!b.ticks)||!int(d.group,4)||!int(d.timer,90)||!int(d.serial,1e9)||
+    !Array.isArray(d.groups)||d.groups.length!==5||!d.groups.every(s=>s&&loc(s,1200)&&int(s.mode,2))||
+    !Array.isArray(d.queue)||!Array.isArray(d.units)||d.queue.length+d.units.length>tiers[b.level].cap)return false;
+  const sizes=[0,0,0,0,0],ids=new Set();
+  for(const s of [...d.queue,...d.units]){
+   if(!s||!int(s.g,4)||!int(s.k,4)||types[s.k].level>b.level||++sizes[s.g]>20)return false;
+  }
+  for(const s of d.units){
+   if(!int(s.id,d.serial)||!s.id||ids.has(s.id)||!loc(s,1200)||!Number.isFinite(s.angle)||
+    !Number.isFinite(s.hp)||s.hp<=0||s.hp>1||!Number.isFinite(s.cd)||s.cd<0||s.cd>1.1||
+    !Number.isFinite(s.exit)||s.exit<0||s.exit>.35)return false;
+   ids.add(s.id);
+  }
+  return true;
+ }
+ function restore(d){
+  reset();
+  if(!d)return;
+  camp={...d.camp};timer=d.timer;serial=d.serial;group=d.group;
+  for(let i=0;i<5;i++){const {x,y,mode}=d.groups[i];groups[i]={x,y,mode};}
+  for(const {k,g} of d.queue)queue.push({k,g});
+  for(const {k,g,x,y,id,hp,cd,exit,angle} of d.units)
+   Object.assign(spawn({k,g},x,y,id),{hp,cd,exit,angle});
+ }
+ function select(x,y,z){
+  const u=units.find(s=>(s.x-x)**2+(s.y-y)**2<Math.max(12,10/z)**2);
+  if(!u)return false;
+  group=u.g;open();return true;
+ }
+ function rally(x,y){
+  const ok=tactics.order(group,groups[group].mode===1?1:0,x,y);
+  if(ok)mark=performance.now()+2200;
+  return ok;
+ }
+ return {snapshot,restore,valid,...tactics,select,rally,paintUnits(c,z,t){art.paint(c,z,units,t,env.visible)},get camp(){return camp},units,groups,queue,open,place,paint,reset,advance,refresh,
   get busy(){return !!camp?.ticks||!!queue.length}};
 }

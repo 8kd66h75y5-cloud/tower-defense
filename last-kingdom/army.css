@@ -32,3 +32,6 @@
  #armyPanel article{display:grid;grid-template-columns:42% 58%}
  #armyPanel section+section{border-left:1px solid #65543c}
 }
+#roster canvas{width:38px;height:38px;flex-shrink:0;background:#433c2c;border:1px solid #736140;border-radius:50%}
+@media(max-width:385px){#roster canvas{width:30px;height:30px}#roster small{font-size:11px}}
+@media(max-width:335px){#roster canvas{display:none}}

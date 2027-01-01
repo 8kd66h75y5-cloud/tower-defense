@@ -10,9 +10,10 @@ from playwright.sync_api import sync_playwright
 
 args = argparse.ArgumentParser()
 args.add_argument("--wave", type=int, default=30)
+args.add_argument("--garrison", action="store_true")
 args.add_argument("--campaign", action="store_true")
 args.add_argument("--webkit", action="store_true")
-args.add_argument("--strategy", choices=["cheap","elite","fort","hedges","mixed"], default="mixed")
+args.add_argument("--strategy", choices=["army","cheap","elite","fort","hedges","mixed"], default="mixed")
 options = args.parse_args()
 assert 1 <= options.wave <= 10000
 root = Path(__file__).resolve().parents[1]
@@ -29,7 +30,7 @@ def route(request):
         request.fulfill(path=root / name)
 
 with sync_playwright() as pw:
-    headless = options.campaign
+    headless = options.campaign or options.garrison
     browser = (pw.webkit.launch(headless=headless) if options.webkit else
                pw.chromium.launch(headless=headless, executable_path=shutil.which("chromium")))
     page = browser.new_page(viewport={"width": 844, "height": 390}, has_touch=True)
@@ -43,7 +44,10 @@ with sync_playwright() as pw:
     page.wait_for_function("!Menu.active")
     def run(code):
         return page.evaluate("s=>labRun(s)", code)
-    if not options.campaign:
+    if options.garrison:
+        print(run((root / "tests/garrison.js").read_text()))
+        assert not errors, errors
+    elif not options.campaign:
         run(f"day={options.wave};resources.gold=12000;routes();sync();focus()")
         page.wait_for_event("close", timeout=0)
     else:

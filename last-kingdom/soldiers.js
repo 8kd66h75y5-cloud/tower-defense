@@ -67,22 +67,35 @@ function createSoldiers(){
   }
   return a.sheet;
  }
+ // The distant LOD uses small pre-rotated stamps. No paths or context
+ // transforms per idle soldier at overview scale.
+ const distant=[];
+ function silhouette(k,heading){
+  const key=k*8+heading;
+  if(distant[key])return distant[key];
+  const a=document.createElement("canvas");a.width=a.height=40;
+  const g=a.getContext("2d");g.translate(20,20);g.rotate(heading*Math.PI/4);
+  const r=[6.5,7,6,8,8.5][k];
+  g.fillStyle=["#86b4d2","#abd3de","#a1c2a8","#5a90c2","#e4c57c"][k];
+  g.strokeStyle="#152939";g.lineWidth=2;
+  g.beginPath();g.ellipse(0,0,r,k===3?r:r*.78,0,0,7);g.fill();g.stroke();
+  if(k===1||k===4)g.fillRect(2,-2,k===1?11:7,3);
+  if(k===2)g.fillRect(6,-6,2,12);
+  return distant[key]=a;
+ }
  function draw(c,z,s,t,fall=0){
-  const sizeWorld=[18,19,17,21,22][s.k],l=Math.min(1,Math.max(0,(z-.23)*2.6));
-  c.save();c.translate(s.x,s.y);c.rotate(s.angle+fall*1.5);
-  c.globalAlpha=(1-Math.min(1,s.exit/.35)*.9)*(1-fall*.95);
+  const sizeWorld=[18,19,17,21,22][s.k],l=Math.min(1,Math.max(0,(z-.38)*3.2));
+  const opacity=(1-Math.min(1,s.exit/.35)*.9)*(1-fall*.95);
   if(l<1){
-   c.save();c.globalAlpha*=1-l;
-   const r=sizeWorld*.36;
-   c.fillStyle=["#86b4d2","#abd3de","#a1c2a8","#5a90c2","#e4c57c"][s.k];
-   c.strokeStyle="#152939";c.lineWidth=2;
-   c.beginPath();c.ellipse(0,0,r,s.k===3?r:r*.78,0,0,7);c.fill();c.stroke();
-   if(s.k===1||s.k===4)c.fillRect(2,-2,s.k===1?11:7,3);
-   if(s.k===2)c.fillRect(6,-6,2,12);
-   c.restore();
+   const alpha=c.globalAlpha;
+   if(opacity!==1||l)c.globalAlpha=alpha*opacity*(1-l);
+   c.drawImage(silhouette(s.k,Math.round((s.angle+fall*1.5)*4/Math.PI)&7),s.x-20,s.y-20,40,40);
+   if(opacity!==1||l)c.globalAlpha=alpha;
+   if(!l)return;
   }
+  c.save();c.translate(s.x,s.y);c.rotate(s.angle+fall*1.5);
+  c.globalAlpha=opacity*l;
   if(l>0){
-   c.globalAlpha*=l;
    c.fillStyle="#221d1855";c.beginPath();c.ellipse(-1,1,sizeWorld*.34,sizeWorld*.32,0,0,7);c.fill();
    const pose=fall?(fall>.24?14:13):s.hit>.28?12:s.attack>0?Math.min(11,8+Math.floor((.34-s.attack)*11)):
     s.walk>1?Math.floor(s.stride)%8:0;
@@ -91,7 +104,14 @@ function createSoldiers(){
   }
   c.restore();
  }
- return {reset(){fallen.length=0;},die(s,t){s.died=t;if(fallen.length===48)fallen.shift();fallen.push(s);},
+ function icon(k){
+  const cv=document.createElement("canvas");
+  cv.width=cv.height=84;cv.setAttribute("aria-hidden","true");
+  const ctx=cv.getContext("2d");ctx.translate(42,42);ctx.rotate(-.64);
+  ctx.drawImage(frame(k,1,0),120,0,120,120,-53,-53,106,106);
+  return cv;
+ }
+ return {icon,reset(){fallen.length=0;},die(s,t){s.died=t;if(fallen.length===48)fallen.shift();fallen.push(s);},
   paint(c,z,list,t,visible){
    while(fallen.length&&t-fallen[0].died>1.3)fallen.shift();
    for(const s of fallen)if(visible(s.x,s.y,24))draw(c,z,s,t,(t-s.died)/1.3);

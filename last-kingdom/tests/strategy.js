@@ -8,7 +8,7 @@
   }
  };
  const towers=()=>buildings.filter(b=>b.type==="tower");
- const cheap=strategy==="cheap",fort=strategy==="fort",elite=strategy==="elite",stakes=strategy==="hedges";
+ const cheap=strategy==="cheap",fort=strategy==="fort",elite=strategy==="elite"||strategy==="army",stakes=strategy==="hedges";
  paused=false;rate=3;
  function invest(keys){
   for(const key of keys){
@@ -57,6 +57,18 @@
  if(day>=10&&(fort||day%4===0)){
   $("stronghold").click();$("masterBuy").click();council.close();
  }
+ if(strategy==="army"&&day>=8){
+  if(!army.camp&&resources.gold>=150){mode="camp";place(KX,KY+180);}
+  if(army.camp){
+   army.open();
+   if(day>=13&&day%3===1&&resources.gold>=500)$("campUp").click();
+   $("groups").children[0].click();$("batches").children[1].click();
+   if(army.units.length+army.queue.length<10&&resources.gold>=150)
+    $("roster").children[army.camp.level>=2?day%3:0].lastChild.click();
+   $("armyClose").click();
+   army.order(0,0,KX-465,KY);
+  }
+ }
  if(day>=5){
   if(stakes)ring(32,true);
   else if(!elite&&!fort&&!cheap)ring(12,true);
@@ -84,6 +96,6 @@
  for(const k in before)expected+=Economy.bonuses[k]*(awards[k]-before[k]);
  return {day,count,kills:cleared-start,hp:Math.round(hallHP),towers:towers().length,
   max:towers().filter(b=>b.level===5).length,hedges:hedges.list.length,bank:resources.gold,earned:earn,
-  awards,preparation,steps,played,reward:resources.gold-gold,expected,phases:[...phases],fronts:origins.size,
+  soldiers:army.units.length,barracks:army.camp?.level,awards,preparation,steps,played,reward:resources.gold-gold,expected,phases:[...phases],fronts:origins.size,
   warning:saves.warning,won:$("triumph").open};
 })

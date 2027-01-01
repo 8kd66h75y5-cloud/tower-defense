@@ -611,7 +611,7 @@ function sync(){
  $("gold").textContent=resources.gold;
  $("armyButton").className=mode==="camp"||mode==="rally"?"active":"";
  $("tower").className=mode==="tower"?"active":"";
- $("tower").setAttribute("aria-pressed",String(!!mode));
+ $("tower").setAttribute("aria-pressed",String(mode==="tower"));
  $("context").hidden=!selected&&!mode;
  if(mode)$("inspect").textContent=mode==="rally"?"Отряд · Выберите позицию":mode==="camp"?"Казармы · Выберите место":"Башня · "+levels[0].cost+" золота";
  $("switchRole").hidden=selected?.type!=="tower"||l<4||!!work||active;
@@ -674,6 +674,7 @@ function place(x,y){
  if(!mode&&army.camp&&Math.hypot(x-army.camp.x,y-army.camp.y)<Math.max(42,17/z)){army.open();return;}
  if(mode==="hedge"){hover=[Math.round(x/20)*20,Math.round(y/20)*20];return;}
  if(!mode){
+  if(army.select(x,y,z))return;
   selected=buildings.filter(b=>b.type==="tower").concat(hedges.list).sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y)).find(b=>Math.hypot(x-b.x,y-b.y)<Math.max(24,16/z))||null;
   sync();return;
  }
@@ -1424,7 +1425,7 @@ let sources=[],posts=[],front=0,dangerX=0;
 let moveSerial=0,travelTime=0,lastMove=1/60;
 const army=createArmy({X:KX,Y:KY,$,cell,gx,gy,dist,cols,nav,visible,active:()=>active||ended,
  gold:()=>resources.gold,pay:n=>{if(resources.gold<n)return false;resources.gold-=n;return true},
- changed:change,layout:routes,gateX:()=>gateX,base:()=>Enemies.capacity("orc",day),grid:()=>crowd,
+ changed:change,layout:routes,gateX:()=>gateX,scale:()=>fortScale,gateClosed:()=>gateHP>0,base:()=>Enemies.capacity("orc",day),grid:()=>crowd,
  strike(s,f,damage,bow){
   if(bow){
    const a=spareArrows.pop()||{};
@@ -1437,8 +1438,8 @@ const army=createArmy({X:KX,Y:KY,$,cell,gx,gy,dist,cols,nav,visible,active:()=>a
    if((f.hp-=damage)<=1e-8)reward(f);
   }
  },
-clear(){mode=selected=hover=null;sync()},
- pick(m){mode=m;if(m==="camp"){cx=KX;cy=KY;z=Math.min(2,Math.min(W,H)/650);clamp()}sync()}
+ clear(){mode=selected=hover=null;sync()},
+ pick(m){mode=m;if(m==="camp"){cx=KX;cy=KY;z=Math.min(2,Math.min(W,H)/790);cy=KY+22;clamp()}sync()}
 });
 function updateHedgeRoutes(){
  army.invalidate();
@@ -1741,7 +1742,8 @@ function volley(){
  c.restore();
 }
 function wave(){if(renovation.seconds||Menu.active||active||ended||paused)return;checkpoint();
- mode=hover=null;$("report").hidden=true;roundLedger=Economy.begin(day,cleared,earn,hallHP);
+ if(mode==="camp")mode=hover=null;
+ $("report").hidden=true;roundLedger=Economy.begin(day,cleared,earn,hallHP);
  mason.stop();routes();Sound.play(Waves.plan(day).event?"alarm":"horn");active=true;spawned=0;spawnTimer=0;remaining=waveSize();message("");sync();}
 function update(dt){if(paused||ended)return;clock+=dt;impacts.tick(clock);
  // Waves already scale the number of 60 Hz simulation steps. Between
@@ -2071,11 +2073,12 @@ function snapshot(){
    work:w?{to:w.to,tick:w.tick,beat:w.beat,role:w.role}:null});
  }
  const jobs=Array.from(renovation.jobs.values(),({key,ticks,beat,beatIndex})=>({key,ticks,beat,beatIndex}));
- return {day,campaign:{...campaign},awards:{...awards},formation:Waves.version,completed:day-1,gold:resources.gold,played,clock,rate,cleared,built,earn,
+ return {day,army:army.snapshot(),campaign:{...campaign},awards:{...awards},formation:Waves.version,completed:day-1,gold:resources.gold,played,clock,rate,cleared,built,earn,
   seed:random.state(),moveSerial,front,travelTime,lastMove,ranks:{...ranks},gateHP,hallHP,
   walls:siege.walls.map(s=>s.hp),guards:guards.map(b=>b.cd),jobs,sites,master:mason.snapshot()};
 }
 function validRun(d){
+ if(!army.valid(d?.army))return false;
  if(d?.campaign!==undefined&&(!Progress.validRun(d.campaign)||!d.gateHP&&d.campaign.gate===true))return false;
  const num=(n,max=1e12,min=0)=>Number.isFinite(n)&&n>=min&&n<=max;
  const int=(n,max=1e12,min=0)=>Number.isSafeInteger(n)&&num(n,max,min);
@@ -2124,6 +2127,7 @@ function validRun(d){
  return true;
 }
 function restoreRun(d){
+ army.restore(d.army);
  campaign=Progress.create(d);
  awards=d.awards?{...d.awards}:Economy.totals();
  day=d.day;resources.gold=d.gold;played=d.played;clock=d.clock;rate=d.rate;
@@ -2161,7 +2165,7 @@ function checkpoint(){
  clearTimeout(pending);
  if(!running||active||ended||lab)return;
  const data=snapshot();
- working=!!(data.jobs.length||data.master.job||data.sites.some(b=>b.work));
+ working=!!(army.busy||data.jobs.length||data.master.job||data.sites.some(b=>b.work));
  const ok=saves.write(data);
  if(ok)logProgress();
  notify(ok?Progress.warning||"Сохранено":saves.warning);
@@ -2210,7 +2214,7 @@ function setupSaves(){
  // Only snapshot a moving work site periodically, including its final state.
  setInterval(()=>{
   if(!running||paused||active||ended)return;
-  const busy=!!(renovation.jobs.size||mason.working||hedges.list.some(b=>b.work)||buildings.some(b=>b.work));
+  const busy=!!(army.busy||renovation.jobs.size||mason.working||hedges.list.some(b=>b.work)||buildings.some(b=>b.work));
   if(busy||working)checkpoint();
   working=busy;
  },4000);
