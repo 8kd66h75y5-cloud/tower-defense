@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Last Kingdom — v0.0.22</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Last Kingdom — v0.0.23</title>
 <link rel="preload" href="valley.webp" as="image">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}
@@ -15,7 +15,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 #loss dd{margin:0;color:#ffe1a3;font-variant-numeric:tabular-nums;text-align:right}
 #loss button{font-size:13px;margin:2px;padding:9px}
 #again{background:#886333;border-color:#cba973}
-</style><link rel="stylesheet" href="hud.css?v=22"><link rel="stylesheet" href="menu.css?v=21.1"></head><body class="intro">
+</style><link rel="stylesheet" href="hud.css?v=22"><link rel="stylesheet" href="menu.css?v=21.1"><link rel="stylesheet" href="campaign.css?v=23"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
 <div id="top">
  <div id="stats"><span id="coins" title="Золото"><span id="gold"></span></span><span id="round"></span><span id="hordeCount"></span></div>
@@ -27,12 +27,31 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <output id="report" hidden></output>
 <aside id="forecast" hidden role="status"><strong id="eventName"></strong><div id="eventList"></div></aside>
 <div id="bossBar" hidden><span>Вождь Железной Орды</span><progress id="bossHP" aria-label="Здоровье вождя"></progress></div>
-<dialog id="triumph" aria-labelledby="triumphTitle">
- <h2 id="triumphTitle">Осада снята</h2>
- <p>Вождь Железной Орды пал. Королевство выдержало 30 волн.</p>
+<dialog id="atlas" class="journal" aria-label="Кампания">
+ <header><strong>Карта королевства</strong><button id="profileOpen">Прогресс</button><button id="mapBack" aria-label="Назад">×</button></header>
+ <div id="spread"><div id="realm"><canvas id="chart" width="900" height="620"></canvas><div id="pins"></div></div>
+ <section id="chapterCard" aria-live="polite">
+  <small id="ordinal"></small><h2 id="chapterName"></h2><p id="chapterText"></p><ul id="goals"></ul>
+  <div id="chapterScore"></div><button id="beginChapter">Начать главу</button>
+ </section></div>
+</dialog>
+<dialog id="profile" class="journal" aria-label="Прогресс">
+ <header><h2>Летопись королевства</h2><button id="profileBack" aria-label="Закрыть">×</button></header>
+ <div id="records"></div><h2>Достижения</h2><ul id="medals"></ul>
+</dialog>
+<dialog id="prologue" class="journal" aria-label="Пролог">
+ <h2>Последний бастион</h2>
+ <p>Железная Орда сожгла столицу. Один за другим погасли огни сторожевых башен.</p>
+ <p>Лишь в дальней долине над крепостью ещё реет королевское знамя.</p>
+ <p>Теперь вы командуете её защитниками. Удержите ворота. Отсюда начнётся возрождение королевства.</p>
+ <button id="skipIntro">Пропустить</button>
+</dialog>
+<dialog id="triumph" class="journal" aria-labelledby="triumphTitle">
+ <h2 id="triumphTitle">Последний бастион · Победа</h2>
+ <div id="wonStars"></div><div id="results"></div>
  <strong id="victoryTotal"></strong>
  <button id="endless">Продолжить в бесконечном режиме</button>
- <button id="toMenu">Главное меню</button>
+ <button id="toMenu">К кампании</button> <button id="replay">Пройти заново</button>
 </dialog>
 <dialog id="rolePicker" aria-labelledby="roleTitle">
  <header><h2 id="roleTitle"></h2><button id="roleClose" aria-label="Закрыть">×</button></header>
@@ -69,10 +88,10 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  </div>
  <div id="home">
   <header id="brand"><h1><img src="regalia.svg" alt="LAST KINGDOM"></h1>
-   <span id="version">v0.0.22</span></header>
+   <span id="version">v0.0.23</span></header>
   <nav id="actions" aria-label="Игра">
    <button id="continue" disabled>Продолжить</button>
-   <button id="play">Новая игра</button>
+   <button id="play">Кампания</button>
    <button id="load">Загрузить</button>
    <div class="filigree" aria-hidden="true"><i></i></div>
    <button id="settings">Настройки</button>
@@ -133,7 +152,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <script src="progress.js?v=23"></script>
 <script src="save-system.js?v=23"></script>
 <script src="panorama.js?v=21.1"></script>
-<script src="menu.js?v=23"></script>
+<script src="atlas.js?v=23"></script><script src="campaign.js?v=23"></script><script src="menu.js?v=23"></script>
 <script>
 (function(){"use strict";
 const $=id=>document.getElementById(id),cv=$("game");let c=cv.getContext("2d");if(!c){$("diag").textContent="Canvas недоступен";return;}
@@ -536,7 +555,12 @@ function eventsHUD(){
  if(ui.forecast===forecast)return;
  ui.forecast=forecast;
  const plan=forecast&&Waves.plan(day);
- $("forecast").hidden=!plan.event;
+ const stage=forecast&&Campaign.stages[(forecast-1)/5];
+ $("forecast").hidden=!plan.event&&!stage;
+ if(stage){
+  $("eventName").textContent="Глава I · Волны "+forecast+"–"+(forecast+4);
+  $("eventList").textContent=stage;return;
+ }
  if(!plan.event)return;
  $("eventName").textContent=plan.event.title+" · ≈ "+plan.size;
  const row=$("eventList");row.textContent="";
@@ -1738,7 +1762,8 @@ if(active){
   const result=Economy.settle(roundLedger,cleared,earn,hallHP,won,awards);
   campaign.lost+=result.lost;
   roundLedger=null;resources.gold+=result.prize;earn+=result.prize;chief=null;
-  reportWave(result);
+  if(won)Campaign.victory(campaign,hallHP/hallMax,played,cleared,earn,resources.gold,built);
+  else reportWave(result);
   checkpoint();
   if(won){
    paused=true;accumulator=0;
@@ -1751,7 +1776,7 @@ if(active){
 }
 $("triumph").oncancel=e=>e.preventDefault();
 $("endless").onclick=()=>{$("triumph").close();paused=false;prev=0;sync();};
-$("toMenu").onclick=()=>{$("triumph").close();home();};
+$("toMenu").onclick=()=>{$("triumph").close();home();Campaign.open();};
 // Cache static masonry at two resolutions. Only the standard moves.
 const castleLayers=new Map();
 function cachedArt(paint){
@@ -1760,6 +1785,7 @@ function cachedArt(paint){
   try{c=q;paint();}finally{c=front;}
  };
 }
+$("replay").onclick=()=>{$("triumph").close();startRun(null);};
 let collapsing=false;
 function collapse(){
  if(picker.open)picker.close();

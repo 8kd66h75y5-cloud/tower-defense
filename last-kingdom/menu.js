@@ -63,9 +63,11 @@ const Menu=(()=>{
    }catch(error){get("fileStatus").textContent=error.message;}
   };
   get("openSlot").onclick=get("continue").onclick=()=>{if(saves.data)launch(saves.data);};
-  get("play").onclick=()=>{
+  Campaign.connect(()=>launch(null));
+  get("play").onclick=Campaign.open;
+  get("beginChapter").onclick=()=>{
    if(saves.exists&&!confirm("Удалить текущее прохождение и начать заново?"))return;
-   launch(null);
+   Campaign.start();
   };
   function launch(data){
    if(state!=="menu")return;
