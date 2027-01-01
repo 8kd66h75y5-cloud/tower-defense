@@ -10,7 +10,7 @@ const Enemies=(()=>{
   chief:{name:"Вождь",from:30,hp:18,speed:.78,damage:1.6,cost:20,bypass:0,radius:13,stride:.61,voice:.59}
  };
  const capacity=(kind,day)=>Math.round((7+Math.floor((day-1)/3))*classes[kind].hp*100)/100;
- const arrow=(f,damage)=>f.kind==="armor"?damage*.7:damage;
+ const arrow=(f,damage,pierce=0)=>f.kind==="armor"?damage*(1-.3*(1-pierce)):damage;
  // Reuse a three-slot sorted buffer. Queries only run at the support cadence.
  const near=[],distance=[];
  function support(f,grid,time){

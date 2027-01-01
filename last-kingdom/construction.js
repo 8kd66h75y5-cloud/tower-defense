@@ -9,8 +9,8 @@ function createConstruction(paint,visible){
  const supports=1,braces=2,deck=3,rail=4,trim=5,flag=6;
  const bound=x=>Math.max(0,Math.min(1,x));
  function ease(x){x=bound(x);return x*x*(3-2*x);}
- function sprite(level,part){
-  const key=level*10+part;
+ function sprite(level,part,role){
+  const key=level*10+part+(role==="sniper"?60:role==="rapid"?120:0);
   if(cache[key])return cache[key];
   const canvas=document.createElement("canvas");
   canvas.width=width*scale;canvas.height=height*scale;
@@ -29,7 +29,7 @@ function createConstruction(paint,visible){
      g.fillStyle="#c6bfaa";g.fillRect(x+.5,y+.3,len-1,.55);
     }
    }
-  }else if(level)paint(g,level,part);
+  }else if(level)paint(g,level,part,role);
   else temporary(g,part);
   cache[key]=canvas;return canvas;
  }
@@ -80,12 +80,12 @@ function createConstruction(paint,visible){
    g.scale(24,20);g.fillStyle=grad;g.fillRect(-1,-1,2,2);
   }
  }
- function start(b,to){
+ function start(b,to,role=b.role){
   if(b.work)return false;
   // Cancel an unreleased draw only. Arrows in flight own their reservations.
   if(b.target){b.target.reserved-=b.shot;b.target=null;}
   b.pull=0;b.cd=0;
-  b.work={to,tick:0,total:seconds[to]*60,beat:Math.floor(seconds[to]*9)};
+  b.work={to,role,tick:0,total:seconds[to]*60,beat:Math.floor(seconds[to]*9)};
   jobs.push(b);return true;
  }
  function strike(b,w){
@@ -109,7 +109,7 @@ function createConstruction(paint,visible){
    const b=jobs[i],w=b.work;
    w.tick+=ticks;
    if(w.tick>=w.total){
-    b.level=w.to;b.work=null;
+    b.level=w.to;b.role=w.role;b.work=null;
     jobs[i]=jobs[jobs.length-1];jobs.pop();
    }else if(w.tick>=w.beat&&w.tick<w.total*.92){
     strike(b,w);
@@ -134,10 +134,10 @@ function createConstruction(paint,visible){
  }
  // Moving individual boards, courses of stone, and sections of parapet.
  // Crop on integer atlas pixels so neighbouring strips meet exactly.
- function pieces(c,l,part,t,start,end,n,horizontal,remove=false,opacity=1){
+ function pieces(c,l,role,part,t,start,end,n,horizontal,remove=false,opacity=1){
   const a=bound((t-start)/(end-start));
   if(remove?a===1:a===0)return;
-  const img=sprite(l,part);
+  const img=sprite(l,part,role);
   if(remove?a===0:a===1){stamp(c,img,0,0,opacity);return;}
   const w=10+l*2;
   for(let i=0;i<n;i++){
@@ -154,7 +154,7 @@ function createConstruction(paint,visible){
   }
  }
  function draw(c,b,z,shadows){
-  const w=b.work,l=w?w.to:b.level,t=w?w.tick/w.total:1,old=l-1;
+  const w=b.work,l=w?w.to:b.level,t=w?w.tick/w.total:1,old=w&&l>1?b.level:l-1;
   const size=10+l*2;
   c.save();c.translate(b.x,b.y);
   if(shadows){
@@ -164,7 +164,7 @@ function createConstruction(paint,visible){
     6-radius*1.8,9-radius*1.45,radius*3.6,radius*2.9);
   }
   if(!w){
-   stamp(c,sprite(l,0),0,0,1);c.restore();return 1;
+   stamp(c,sprite(l,0,b.role),0,0,1);c.restore();return 1;
   }
   const fade=ease((1-t)/.12),detail=z>.22;
   if(!old)stamp(c,sprite(0,0),0,0,ease(t/.08)*ease((.8-t)/.25));
@@ -177,33 +177,34 @@ function createConstruction(paint,visible){
    }
   }
   if(old){
-   pieces(c,old,supports,t,.24,.46,3,true,true);
-   if(old<3)pieces(c,old,braces,t,.25,.44,2,false,true);
-   pieces(c,old,deck,t,.23,.49,5,false,true);
-   if(old>=2)pieces(c,old,rail,t,.14,.31,3,true,true);
-   pieces(c,old,trim,t,.08,.23,3,false,true);
+   if(old===5)stamp(c,sprite(old,flag,b.role),0,0,ease(1-t/.23));
+   pieces(c,old,b.role,supports,t,.24,.46,3,true,true);
+   if(old<3)pieces(c,old,b.role,braces,t,.25,.44,2,false,true);
+   pieces(c,old,b.role,deck,t,.23,.49,5,false,true);
+   if(old>=2)pieces(c,old,b.role,rail,t,.14,.31,3,true,true);
+   pieces(c,old,b.role,trim,t,.08,.23,3,false,true);
   }
   if(l<3){
-   pieces(c,l,supports,t,.19,.38,2,false);
-   pieces(c,l,braces,t,.34,.49,l,false);
+   pieces(c,l,w.role,supports,t,.19,.38,2,false);
+   pieces(c,l,w.role,braces,t,.34,.49,l,false);
    for(let i=0;i<3;i++){
     const f=ease((t-.46-i*.026)/.08);
     stamp(c,sprite(0,5),0,7-i*7-6*(1-f),f*ease((.8-t)/.08));
    }
   }else{
-   pieces(c,l,supports,t,.20,.63,7,true);
-   if(detail&&t<.80)pieces(c,l,7,t,.22,.65,7,true,false,ease((.80-t)/.12));
+   pieces(c,l,w.role,supports,t,.20,.63,7,true);
+   if(detail&&t<.80)pieces(c,l,w.role,7,t,.22,.65,7,true,false,ease((.80-t)/.12));
   }
-  pieces(c,l,deck,t,l<3 ? .65 : .55,.82,l<4?size/2:5,l>=4);
+  pieces(c,l,w.role,deck,t,l<3 ? .65 : .55,.82,l<4?size/2:5,l>=4);
   if(l===1&&detail&&t>.78){
    const f=ease((t-.78)/.10)*fade;
    for(let i=-1;i<=1;i+=2)stamp(c,sprite(0,5),0,i*(size-2)-4*(1-f),f);
   }
-  if(l>=2)pieces(c,l,rail,t,.76,.9,4,true);
-  pieces(c,l,trim,t,.84,.96,4,false);
+  if(l>=2)pieces(c,l,w.role,rail,t,.76,.9,4,true);
+  pieces(c,l,w.role,trim,t,.84,.96,4,false);
   if(l===5){
    const a=ease((t-.88)/.105);
-   stamp(c,sprite(l,flag),0,(1-a)*22,a);
+   stamp(c,sprite(l,flag,w.role),0,(1-a)*22,a);
   }
   if(detail){
    const ladder=ease((t-(old ? .14 : .55))/.10);

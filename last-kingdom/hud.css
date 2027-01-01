@@ -98,3 +98,22 @@
 #triumph h2{font:28px Georgia,serif;color:#edc580;margin:0}
 #triumph button{display:block;width:100%;margin-top:14px}
 #endless{background:#925c2b;border-color:#d2af71}
+#context.specialized{flex-wrap:wrap;justify-content:center;max-width:min(100%,410px)}
+#context.specialized #inspect{flex:1 0 100%;text-align:center}
+#rolePicker{margin:auto;padding:14px;color:#e8dfcb;background:#191e1bfa;border:1px solid #a48a58;border-radius:10px;width:min(94vw,740px);max-height:90dvh;overflow:auto}
+#rolePicker::backdrop{background:#12150f98}
+#rolePicker header{display:flex;align-items:center;justify-content:space-between}
+#roleTitle{font:21px Georgia,serif;color:#edce95;margin:0}
+#roleClose{font-size:20px;padding:3px}
+#roleNow{font-size:13px;margin:6px 0 12px}
+#roleRows{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;line-height:1.55}
+#roleRows section{padding:10px;background:#282c25;border:1px solid #61563e;border-radius:6px;display:flex;flex-direction:column}
+#roleRows strong{font:17px Georgia,serif;color:#f2d394}
+#roleRows button{margin-top:auto;min-height:44px;background:#73522f;color:#fff4d6;border:1px solid #b3945f}
+#roleRows button:disabled{background:#30352d;opacity:.67}
+@media(max-width:620px){
+ #rolePicker{max-width:400px}
+ #roleRows{grid-template-columns:1fr}
+ #roleRows section{display:block}
+ #roleRows button{display:block;width:100%;margin-top:5px}
+}

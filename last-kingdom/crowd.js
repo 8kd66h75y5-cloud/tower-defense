@@ -83,7 +83,10 @@ function createCrowd(width,height){
   const top=Math.max(0,Math.floor((y-r)/32)+1),bottom=Math.min(heads.length/cols-1,Math.floor((y+r)/32)+1);
   for(let j=top;j<=bottom;j++)for(let k=j*cols+l;k<=j*cols+right;k++){
    for(let h=heads[k];h;h=next[h-1]){
-    const f=actors[h-1],d=dist[f.bin];
+    const f=actors[h-1];
+    let d=dist[f.bin];
+    if(post.role==="sniper"&&(f.kind==="armor"||f.kind==="breaker"||f.kind==="chief"))d-=9;
+    if(post.role==="rapid"&&f.kind==="goblin")d-=5;
     if(f.reserved>=f.hp||d>rank||(d===rank&&h>=bestIndex))continue;
     if((f.x-x)**2+(f.y-y)**2<=range*range){best=f;rank=d;bestIndex=h;}
    }

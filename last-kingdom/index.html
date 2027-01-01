@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Last Kingdom — v0.0.21.1</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Last Kingdom — v0.0.22</title>
 <link rel="preload" href="valley.webp" as="image">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}
@@ -15,7 +15,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 #loss dd{margin:0;color:#ffe1a3;font-variant-numeric:tabular-nums;text-align:right}
 #loss button{font-size:13px;margin:2px;padding:9px}
 #again{background:#886333;border-color:#cba973}
-</style><link rel="stylesheet" href="hud.css?v=21"><link rel="stylesheet" href="menu.css?v=21.1"></head><body class="intro">
+</style><link rel="stylesheet" href="hud.css?v=22"><link rel="stylesheet" href="menu.css?v=21.1"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
 <div id="top">
  <div id="stats"><span id="coins" title="Золото"><span id="gold"></span></span><span id="round"></span><span id="hordeCount"></span></div>
@@ -33,6 +33,10 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  <button id="endless">Продолжить в бесконечном режиме</button>
  <button id="toMenu">Главное меню</button>
 </dialog>
+<dialog id="rolePicker" aria-labelledby="roleTitle">
+ <header><h2 id="roleTitle"></h2><button id="roleClose" aria-label="Закрыть">×</button></header>
+ <p id="roleNow"></p><div id="roleRows"></div>
+</dialog>
 <dialog id="council" aria-labelledby="plan">
  <header><h2 id="plan">Развитие крепости</h2><div id="funds"></div>
   <div id="lock">Покупки доступны между волнами</div>
@@ -47,7 +51,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <dialog id="resumeGame"><button id="resume">Продолжить игру</button></dialog>
 <div id="saveToast" role="status" hidden></div>
 <div id="bottom">
- <div id="context" hidden><span id="inspect"></span><button id="upgrade" hidden></button><button id="rotate" hidden>↻ 15°</button><button id="install" hidden></button>
+ <div id="context" hidden><span id="inspect"></span><button id="switchRole" hidden>Сменить</button><button id="upgrade" hidden></button><button id="rotate" hidden>↻ 15°</button><button id="install" hidden></button>
  <button id="scrap" hidden>Разобрать</button>
  <button id="cancel" aria-label="Закрыть">×</button></div>
  <button id="wave">Начать волну</button><button id="speed" aria-label="Скорость волны">×2</button>
@@ -64,7 +68,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  </div>
  <div id="home">
   <header id="brand"><h1><img src="regalia.svg" alt="LAST KINGDOM"></h1>
-   <span id="version">v0.0.21.1</span></header>
+   <span id="version">v0.0.22</span></header>
   <nav id="actions" aria-label="Игра">
    <button id="continue" disabled>Продолжить</button>
    <button id="play">Новая игра</button>
@@ -105,7 +109,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 </dialog>
 <div id="curtain"></div>
 <script src="settings.js?v=8"></script>
-<script src="enemies.js?v=21"></script>
+<script src="enemies.js?v=22"></script>
 <script src="audio.js?v=21.1"></script>
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=151"></script>
@@ -120,9 +124,10 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <script src="development.js?v=19.1"></script>
 <script src="destruction.js?v=18.1"></script>
 <script src="characters.js?v=21"></script>
-<script src="crowd.js?v=21"></script>
+<script src="crowd.js?v=22"></script>
 <script src="effects.js?v=14"></script>
-<script src="construction.js?v=16"></script>
+<script src="specializations.js?v=22"></script>
+<script src="construction.js?v=22"></script>
 <script src="save-system.js?v=20"></script>
 <script src="panorama.js?v=21.1"></script>
 <script src="menu.js?v=21.1"></script>
@@ -469,6 +474,7 @@ const levels=[
  {cost:130,range:270,damage:4,cd:.32,name:"Каменная"},
  {cost:175,range:300,damage:6,cd:.28,name:"Крепостная"}
 ];
+const roles=towerRoles(levels);
 let gateMax,hallMax,wallHP,wallMax,wear;
 let fortScale,gateScale,gateX,gateLine,portalExit,destruction;
 let ranks;
@@ -568,6 +574,8 @@ function sync(){
  $("tower").setAttribute("aria-pressed",String(!!mode));
  $("context").hidden=!selected&&!mode;
  if(mode)$("inspect").textContent="Башня · "+levels[0].cost+" золота";
+ $("switchRole").hidden=selected?.type!=="tower"||l<4||!!work||active;
+ $("context").classList.toggle("specialized",!$("switchRole").hidden);
  $("upgrade").hidden=!selected||l===5||!!work;
  const placing=mode==="hedge",barrier=selected?.type==="hedge";
  $("hedge").className=placing?"active":"";
@@ -596,13 +604,17 @@ function sync(){
  }
  if(work){
   $("upgrade").disabled=true;
-  const task=work.to===1?"Строительство":"Улучшение "+l+" → "+work.to;
+  const task=work.to===l&&l>=4?"Перестройка":work.to===1?"Строительство":"Улучшение "+l+" → "+work.to;
   $("inspect").textContent=task+" · "+(left/10).toFixed(1)+" с";
   return;
  }
  if(selected){
-  const v=levels[l-1];
-  $("inspect").textContent=v.name+" · Ур. "+l+"/5 · Урон "+v.damage+" · Радиус "+v.range+" · "+v.cd+" с";
+  const v=roles.stats(selected);
+  $("inspect").textContent=v.name+" · "+l+"/5 · "+roles.summary(v);
+  if(l===3){
+   $("upgrade").textContent="Выбор · "+levels[l].cost;
+   $("upgrade").disabled=ended;return;
+  }
   if(l<5){
    $("upgrade").textContent="Улучшить · "+levels[l].cost;
    $("upgrade").disabled=ended||resources.gold<levels[l].cost;
@@ -674,6 +686,34 @@ $("scrap").onclick=()=>{
  if(selected?.type!=="hedge"||selected.work||ended)return;
  hedges.remove(selected);selected=null;sync();
 };
+const picker=$("rolePicker");
+$("roleClose").onclick=()=>picker.close();
+function chooseRole(){
+ const b=selected;
+ if(!b||b.type!=="tower"||b.work||ended||b.level<3||active&&b.level>=4)return;
+ const from=b.level,to=Math.max(4,from),price=roles.fee(from);
+ $("roleTitle").textContent=from===3?"Специализация · IV":"Перестройка · "+(to===4?"IV":"V");
+ $("roleNow").textContent=roles.stats(b).name+" · "+roles.summary(roles.stats(b))+" · В казне "+resources.gold;
+ const rows=$("roleRows");rows.replaceChildren();
+ for(const [role,v] of Object.entries(roles.types)){
+  const row=document.createElement("section"),title=document.createElement("strong"),button=document.createElement("button");
+  title.textContent=v.name;
+  row.append(title,document.createElement("br"),v.purpose,document.createElement("br"),
+   roles.summary(v[to]),document.createElement("br"),"Обход брони "+Math.round(v.pierce*100)+"%");
+  button.textContent=role===b.role?"Выбрана":price+" зол. · "+construction.seconds[to]+" с";
+  button.disabled=role===b.role||resources.gold<price;
+  button.dataset.role=role;
+  button.onclick=()=>{
+   if(!picker.open||b!==selected||b.work||ended||b.level!==from||resources.gold<price||
+      b.role===role||active&&from>=4)return;
+   if(!construction.start(b,to,role))return;
+   resources.gold-=price;picker.close();change();sync();
+  };
+  row.append(button);rows.append(row);
+ }
+ picker.showModal();
+}
+$("switchRole").onclick=chooseRole;
 $("upgrade").onclick=()=>{
  if(!selected||ended||selected.work)return;
  if(selected.type==="hedge"){
@@ -681,6 +721,7 @@ $("upgrade").onclick=()=>{
   if(!next||resources.gold<next.cost)return;
   resources.gold-=next.cost;hedges.start(selected,selected.level+1);sync();return;
  }
+ if(selected.level===3){chooseRole();return;}
  const next=levels[selected.level];
  if(!next||resources.gold<next.cost)return;
  if(!construction.start(selected,selected.level+1))return;
@@ -804,12 +845,19 @@ function unit(p,onTower=false){
 }
 // Paint the original model once per shared atlas layer. Part 0 is the
 // complete tower, with the live archer rendered separately.
-function paintTower(ctx,l,part){
+function paintTower(ctx,l,part,role){
  const target=c,w=10+l*2,stone=l>=3;
  c=ctx;c.save();
+ const sniper=role==="sniper",rapid=role==="rapid";
+ if(sniper)c.scale(.7,1.1);
+ if(rapid)c.scale(1.16,.85);
  try{
   if((!part||part===1)&&stone){
-   box(-w,-w+4,w*2,w*2+4,"#626359");
+   if(sniper){
+    box(-w+1,-w+4,2*w-2,2*w+4,"#444948");
+    for(let i=0;i<5;i++)box(-w,1+i*5,w*2,4,"#78766b");
+    for(let x=-9;x<10;x+=9)box(x,9,2,7,"#23272a");
+   }else box(-w,-w+4,w*2,w*2+4,"#626359");
    for(let i=-w;i<w;i+=8)box(i,w,7,6,"#84857b");
   }else if((!part||part===1)&&!stone){
    for(const dx of [-1,1])path(c,[[dx*w,w+6],[dx*(w-3),-w]],"#4c321d",5);
@@ -819,9 +867,12 @@ function paintTower(ctx,l,part){
    if(l===2)path(c,[[w,w+5],[-w,-w]],"#81532e",4);
   }
   if(!part||part===3){
-   box(-w,-w-3,w*2,w*2,l>=4?"#8b8b7f":"#ae7947","#453526");
+   if(sniper)c.translate(0,-7);
+   box(-w,-w-3,w*2,w*2,rapid?"#936139":l>=4?"#8b8b7f":"#ae7947","#453526");
    if(l<=3)for(let i=-w+4;i<w;i+=4)path(c,[[i,-w-3],[i,w-3]],"#775031",1);
   }
+  if(sniper&&part!==3)c.translate(0,-7);
+  if(rapid&&(!part||part===3))for(let i=-w+4;i<w;i+=4)path(c,[[i,-w-3],[i,w-3]],"#563821",.85);
   if((!part||part===4)&&l>=2)for(let i=0;i<4;i++){
    c.rotate(Math.PI/2);
    box(-w,-w-1,w*2,4,l>=4?"#bcb8a6":"#754829");
@@ -833,13 +884,28 @@ function paintTower(ctx,l,part){
     box(px-2.5,py-2.5,5,5,l<3?"#65412f":"#bcb8a6");
     ellipse(c,px,py,1.2,1.2,l<3?"#dfae72":"#626359");
    }
+   if(sniper){
+    for(const d of [-1,1])box(d*(w-4)-1,-w+4,2,w*2-9,l===5?"#cfaf64":"#607a84");
+    poly(c,[[-6,w-3],[6,w-3],[0,w+6]],"#31526c");
+   }else if(rapid){
+    for(const d of [-1,1])box(d*(w-4)-2,-w+5,4,8,l===5?"#d3974c":"#9d4630");
+    box(-8,w-5,16,5,"#7f3325");
+   }
    if(l===2||l===3)for(const d of [-1,1])path(c,[[-w+3,d*(w-4)],[w-3,d*(w-4)]],"#d4a674",1.2);
    if(l>=4)for(let i=-w+4;i<w-3;i+=8){
     path(c,[[i,-w+1],[i,-w+5]],"#626359",1);
     box(i,w-2,4,3,"#474b43");
    }
   }
-  if((!part||part===6)&&l===5){path(c,[[14,-14],[14,-41]],"#473a2a",2);poly(c,[[14,-41],[34,-35],[14,-30]],"#993f2e");}
+  if((!part||part===6)&&l===5&&sniper){
+   path(c,[[0,-16],[0,-35]],"#493d2d",2);
+   poly(c,[[0,-35],[26,-31],[0,-26]],"#437799");
+  }else if((!part||part===6)&&l===5&&rapid){
+   for(const d of [-1,1]){
+    path(c,[[d*15,-14],[d*15,-39]],"#3d3326",2);
+    poly(c,[[d*15,-39],[d*26,-32],[d*15,-28]],"#ba4d30");
+   }
+  }else if((!part||part===6)&&l===5){path(c,[[14,-14],[14,-41]],"#473a2a",2);poly(c,[[14,-41],[34,-35],[14,-30]],"#993f2e");}
  }finally{c.restore();c=target;}
 }
 function tower(b){
@@ -848,7 +914,13 @@ function tower(b){
  const archerStart=lab?performance.now():0;
  const alpha=c.globalAlpha;
  c.globalAlpha=alpha*opacity;
- unit(b,true);
+ if(b.role==="sniper"){c.save();c.translate(0,-8);unit(b,true);c.restore();}
+ else if(b.role==="rapid"&&z>.5){
+  const count=b.level===5?3:2;
+  for(let i=0;i<count;i++){
+   c.save();c.translate((i-(count-1)/2)*15,i%2?3:-3);unit(b,true);c.restore();
+  }
+ }else unit(b,true);
  c.globalAlpha=alpha;
  if(lab)humanTime+=performance.now()-archerStart;
 }
@@ -1301,7 +1373,7 @@ function routes(){
  posts=guards.concat(buildings.filter(b=>b.type==="tower"));
  // Include upgrade range and a safety margin before switching to combat cadence.
  dangerX=gateLine-100;
- for(const p of posts)dangerX=Math.min(dangerX,p.x-levels[levels.length-1].range-32);
+ for(const p of posts)dangerX=Math.min(dangerX,p.x-roles.types.sniper[5].range-32);
  return siege.directions(day).every(k=>k===3||nav.pools[k].length)&&sources.every(a=>a.length)&&foes.every(f=>dist[cell(f.x,f.y)]>0);
 }
 function clearLine(x,y,u,v){
@@ -1494,14 +1566,14 @@ function reward(f){f.hp=0;Sound.play(f.kind,f);resources.gold+=2;earn+=2;cleared
 function shoot(dt){
  for(const b of posts){
   if(b.work)continue;
-  const stats=b.garrison||levels[(b.level||1)-1];
-  b.cd=Math.max(0,b.cd-dt);
+  const stats=b.garrison||roles.stats(b);
+  b.cd=b.role?Math.max(-dt,b.cd-dt):Math.max(0,b.cd-dt);
   if(b.target){
    const f=b.target;
    b.aim=Math.atan2(f.y-b.y,f.x-b.x);
    const delta=b.aim-b.dir;
    b.dir+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*22);
-   b.pull=Math.min(1,b.pull+dt/.14);
+   b.pull=Math.min(1,b.pull+dt/Math.min(.14,stats.cd*.72));
    if(b.pull>=1){
     const x=b.x+9*Math.cos(b.aim),y=b.y+9*Math.sin(b.aim);
     // Freeze the predicted impact point at release. The target reference
@@ -1519,11 +1591,11 @@ function shoot(dt){
     arrows.push(a);
     b.target=null;b.pull=0;b.dir=b.aim;
    }
-  }else if(!b.cd&&front>=b.x-stats.range){
+  }else if(b.cd<=0&&front>=b.x-stats.range){
    const best=crowd.target(b,stats.range,dist);
    if(best){
-    b.target=best;b.shot=Enemies.arrow(best,stats.damage);best.reserved+=b.shot;
-    b.pull=0;b.cd=stats.cd;b.dir=b.dir??Math.PI;
+    b.target=best;b.shot=Enemies.arrow(best,stats.damage,stats.pierce);best.reserved+=b.shot;
+    b.pull=0;b.cd=stats.cd+(b.role&&b.cd>-dt?b.cd:0);b.dir=b.dir??Math.PI;
    }
   }
  }
@@ -1644,6 +1716,7 @@ if(active){
   if(won){
    paused=true;accumulator=0;
    if(council.open)council.close();
+   if(picker.open)picker.close();
    $("triumph").showModal();
   }else message("Волна отражена · +35 золота");
  }
@@ -1662,6 +1735,7 @@ function cachedArt(paint){
 }
 let collapsing=false;
 function collapse(){
+ if(picker.open)picker.close();
  running=false;saves.finish(day);
  if(council.open)council.close();
  ended=true;active=false;collapsing=true;mode=hover=selected=null;
@@ -1790,7 +1864,7 @@ function drawUnits(){
  c.save();c.resetTransform();c.drawImage(frozenView.image,0,0);c.restore();
 }
 function draw(){c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-cx,-cy);landscape();Atmosphere.land(c,cx,cy,z,W,H,paintTree);
-if(selected?.type==="tower"){ellipse(c,selected.x,selected.y,levels[selected.level-1].range,levels[selected.level-1].range,"#f2d98922");c.strokeStyle="#f2d989";c.lineWidth=1/z;c.stroke();}
+if(selected?.type==="tower"){ellipse(c,selected.x,selected.y,roles.stats(selected).range,roles.stats(selected).range,"#f2d98922");c.strokeStyle="#f2d989";c.lineWidth=1/z;c.stroke();}
 if(visible(KX,KY,472)){fortress();siege.effects(c,fortScale);}for(const b of buildings)if(visible(b.x,b.y))building(b);
 for(const b of hedges.debris)if(visible(b.x,b.y))hedges.draw(c,b,z);
 for(const b of hedges.list)if(visible(b.x,b.y))hedges.draw(c,b,z);
@@ -1993,6 +2067,7 @@ function pauseRun(){
  paused=true;prev=accumulator=0;pts.clear();gesture=null;
  Sound.suspend();checkpoint();
  if(council.open)council.close();
+ if(picker.open)picker.close();
  $("resumeGame").showModal();
 }
 function setupSaves(){
