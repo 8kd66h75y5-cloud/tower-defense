@@ -7,7 +7,7 @@ function createNavigation({siege,frontier,fixed,dist,cols,cell,gx,gy,offsets,que
  for(let i=0;i<fixed.length;i++){
   const x=gx(i),y=gy(i);
   if(x>=8780||x<20)fixed[i]=1;
-  if(Math.abs(x-X)<510&&Math.abs(y-Y)<510)surroundings.push(i);
+  if(Math.abs(x-X)<570&&Math.abs(y-Y)<570)surroundings.push(i);
   if(x<4400)continue;
   for(const [u,v,w,h] of frontier.lakes)if(((x-u)/(w*1.1+12))**2+((y-v)/(h*1.1+12))**2<1)fixed[i]=1;
   for(const h of frontier.huts)if((x-h.x)**2+(y-h.y)**2<43*43)fixed[i]=1;
@@ -64,10 +64,10 @@ function createNavigation({siege,frontier,fixed,dist,cols,cell,gx,gy,offsets,que
     }
    }
   }
-  expand(26);
+  expand(42);
   for(let k=0;k<seeds.length;k+=2){
    const i=seeds[k];
-   if(!dist[i]){targets[i]=seeds[k+1];dist[i]=26;queue[end++]=i;}
+   if(!dist[i]){targets[i]=seeds[k+1];dist[i]=42;queue[end++]=i;}
   }
   expand(Infinity);
   for(let k=0;k<8;k++){

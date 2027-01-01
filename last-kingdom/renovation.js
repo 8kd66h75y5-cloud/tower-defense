@@ -60,8 +60,8 @@ function createRenovation(){
     const q=canvas.getContext("2d");
     q.drawImage(from,0,0);
     const patches=[],w=from.width,h=from.height;
-    const cols={court:15,wall:14,gate:4,doors:3,hall:9,towers:3,stores:6}[name];
-    const rows={court:15,wall:14,gate:6,doors:8,hall:7,towers:5,stores:6}[name];
+    const cols={town:14,court:15,wall:14,gate:4,doors:3,hall:9,towers:3,stores:6}[name];
+    const rows={town:14,court:15,wall:14,gate:6,doors:8,hall:7,towers:5,stores:6}[name];
     for(let i=0;i<cols;i++)for(let k=0;k<rows;k++){
      const x=Math.round(i*w/cols),y=Math.round(k*h/rows);
      const u=(i+.5)/cols,v=(k+.5)/rows;

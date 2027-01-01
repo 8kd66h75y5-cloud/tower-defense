@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Last Kingdom — v0.0.24</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Last Kingdom — v0.0.25</title>
 <link rel="preload" href="valley.webp" as="image">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#22291f;color:#f1e8d4;font:14px system-ui,sans-serif}#game{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}button{font:inherit;font-weight:650;color:#eee7d6;background:#30382c;border:1px solid #777c61;border-radius:9px;padding:10px 12px;touch-action:manipulation;cursor:pointer}button:active,button.active{background:#a18a56;color:#161d17}button:disabled{opacity:.48;cursor:default}
@@ -15,6 +15,12 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 #loss dd{margin:0;color:#ffe1a3;font-variant-numeric:tabular-nums;text-align:right}
 #loss button{font-size:13px;margin:2px;padding:9px}
 #again{background:#886333;border-color:#cba973}
+#council.shop{width:min(410px,94vw)}
+#council.shop #branches,#council.shop #leave{display:none}
+#workStatus{grid-column:1/-1;color:#ebd4a3;padding:6px 0}
+#warehouse{width:min(330px,91vw);margin:auto}
+#warehouse strong{color:#f5cf82;font-size:18px}
+#warehouse button{width:100%}
 </style><link rel="stylesheet" href="hud.css?v=22"><link rel="stylesheet" href="menu.css?v=21.1"><link rel="stylesheet" href="campaign.css?v=23"><link rel="stylesheet" href="army.css?v=24"></head><body class="intro">
 <canvas id="game"></canvas><div id="diag">LAST KINGDOM<br>Загрузка игрового мира…<br><small>Если экран остаётся таким, браузер не запустил JavaScript.</small></div>
 <div id="top">
@@ -65,11 +71,17 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
   <div><h3 id="masterName"></h3><p id="masterStats"></p><p id="masterNext"></p></div>
   <button class="purchase" id="masterBuy"></button>
   <label>Авторемонт <select id="priority"><option value="gate">Сначала ворота</option><option value="wall">Сначала стены</option><option value="damage">Наибольший % потерь</option></select></label>
+  <p id="workStatus"></p>
  </section>
  <button id="leave">В главное меню</button>
 </dialog>
 <dialog id="resumeGame"><button id="resume">Продолжить игру</button></dialog>
 <div id="saveToast" role="status" hidden></div>
+<dialog id="warehouse" class="journal" aria-label="Склад">
+ <h2>Склад крепости</h2><strong id="stock"></strong>
+ <p>Здесь хранится золото на строительство, улучшения и наём воинов.</p>
+ <form method="dialog"><button autofocus>Закрыть</button></form>
+</dialog>
 <dialog id="armyPanel" class="journal" aria-label="Армия">
 <header><b id="manpower"></b><button id="armyClose" aria-label="Закрыть">×</button></header>
 <article><section>
@@ -98,7 +110,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  </div>
  <div id="home">
   <header id="brand"><h1><img src="regalia.svg" alt="LAST KINGDOM"></h1>
-   <span id="version">v0.0.24</span></header>
+   <span id="version">v0.0.25</span></header>
   <nav id="actions" aria-label="Игра">
    <button id="continue" disabled>Продолжить</button>
    <button id="play">Кампания</button>
@@ -138,7 +150,8 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  <button id="again">Играть снова</button><button id="homeButton">Главное меню</button>
 </dialog>
 <div id="curtain"></div>
-<script src="barracks.js?v=24"></script><script src="soldiers.js?v=24"></script><script src="tactics.js?v=24"></script><script src="army.js?v=24"></script>
+<script src="town.js?v=25"></script>
+<script src="barracks.js?v=24"></script><script src="soldiers.js?v=24"></script><script src="tactics.js?v=25"></script><script src="army.js?v=25"></script>
 <script src="settings.js?v=8"></script>
 <script src="enemies.js?v=22"></script>
 <script src="audio.js?v=24"></script>
@@ -149,9 +162,9 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <script src="waves.js?v=21"></script>
 <script src="siege.js?v=21"></script>
 <script src="frontier.js?v=19.1"></script>
-<script src="navigation.js?v=19.1"></script>
+<script src="navigation.js?v=25"></script>
 <script src="castle.js?v=17"></script>
-<script src="renovation.js?v=20"></script>
+<script src="renovation.js?v=25"></script>
 <script src="development.js?v=19.1"></script>
 <script src="destruction.js?v=18.1"></script>
 <script src="characters.js?v=21"></script>
@@ -514,7 +527,7 @@ let ranks;
 const tier=key=>Castle.stages[ranks[key]-1];
 function setCastle(fresh=false){
  if(fresh)ranks={wall:1,gate:1,towers:1,archers:1,size:1,hall:1};
- fortScale=.96+.04*(ranks.size-1);
+ fortScale=1.24+.04*(ranks.size-1);
  gateScale=1.26+.08*(ranks.gate-1);
  gateX=KX-354*fortScale;
  gateLine=Math.round((gateX-38)/stepSize)*stepSize;
@@ -547,7 +560,17 @@ const development=createDevelopment($,Castle,(key,prices)=>{
  council.close();
  sync();
 });
-$("stronghold").onclick=()=>{
+$("stronghold").onclick=()=>openCouncil(false);
+function workStatus(){
+ const m=mason.snapshot();
+ const task=active?"Ремонт приостановлен до конца волны":m.job?m.job.side===3?"Идёт ремонт ворот":"Восстанавливается стена":
+  gateHP===gateMax&&wallHP===wallMax?"Ворота и стены целы":m.spent>=mason.tiers[m.level].budget?"Работы продолжатся после волны":"Осмотр укреплений";
+ if($("workStatus").textContent!==task)$("workStatus").textContent=task;
+}
+function openCouncil(shop){
+ council.classList.toggle("shop",shop);
+ $("plan").textContent=shop?"Мастерская":"Развитие крепости";
+ workStatus();
  if(ended||Menu.active)return;
  development.render(ranks,resources.gold,active,renovation.jobs);
  council.showModal();mason.render(resources,active);
@@ -587,7 +610,9 @@ function sync(){
  eventsHUD();
  const l=selected?.level,work=selected?.work;
  const left=work?Math.ceil((work.total-work.tick)/6):0;
+ if($("warehouse").open&&ui.gold!==resources.gold)$("stock").textContent="Золото · "+resources.gold;
  if(council.open){
+  workStatus();
   if(ui.active!==active||ui.gold!==resources.gold)development.render(ranks,resources.gold,active,renovation.jobs);
   development.status(resources.gold,wallHP,gateHP,hallHP);
   if(ui.active!==active||ui.gold!==resources.gold)mason.render(resources,active);
@@ -671,7 +696,19 @@ function place(x,y){
   if(!army.place(x,y)){message("Выберите подсвеченное место во дворе.");return;}
   built++;mode=null;message("Казармы · Строительство началось");sync();return;
  }
- if(!mode&&army.camp&&Math.hypot(x-army.camp.x,y-army.camp.y)<Math.max(42,17/z)){army.open();return;}
+ if(!mode){
+  const u=x-KX,v=y-KY;
+  const near=(a,b,w,h)=>Math.abs(u-a)<=Math.max(w,Math.min(62,21/z))&&Math.abs(v-b+12)<=Math.max(h,Math.min(62,21/z));
+  const store=near(-244,-103,57,54),shop=near(245,-106,51,54);
+  const camp=army.camp&&near(army.camp.x-KX,army.camp.y-KY,42,52);
+  if(store||shop||camp||near(0,0,133,106)){
+   pts.clear();gesture=null;selected=hover=null;sync();
+   if(camp)army.open();
+   else if(store){$("stock").textContent="Золото · "+resources.gold;$("warehouse").showModal()}
+   else openCouncil(shop);
+   return;
+  }
+ }
  if(mode==="hedge"){hover=[Math.round(x/20)*20,Math.round(y/20)*20];return;}
  if(!mode){
   if(army.select(x,y,z))return;
@@ -712,12 +749,12 @@ function clearGround(x,y,road=false){
 }
 function canBuild(x,y){
  if(army.units.some(s=>Math.hypot(s.x-x,s.y-y)<65))return false;
- return hedges.list.every(b=>Math.hypot(x-b.x,y-b.y)>60)&&resources.gold>=levels[0].cost&&clearGround(x,y)&&Math.hypot(x-KX,y-KY)>475&&
+ return hedges.list.every(b=>Math.hypot(x-b.x,y-b.y)>60)&&resources.gold>=levels[0].cost&&clearGround(x,y)&&Town.outside(x-KX,y-KY)&&
  (x>ENTRY+40||Math.abs(y-mainY(x))>87)&&buildings.every(b=>Math.hypot(x-b.x,y-b.y)>(b.type==="tower"?55:70))&&foes.every(f=>Math.hypot(x-f.x,y-f.y)>70);
 }
 function validHedge(x,y){
  if(army.units.some(s=>Math.hypot(s.x-x,s.y-y)<48))return false;
- return clearGround(x,y,true)&&Math.hypot(x-KX,y-KY)>475&&
+ return clearGround(x,y,true)&&Town.outside(x-KX,y-KY)&&
   buildings.every(b=>Math.hypot(x-b.x,y-b.y)>(b.type==="tower"?60:76))&&
   hedges.list.every(b=>Math.hypot(x-b.x,y-b.y)>=60)&&
   foes.every(f=>Math.hypot(x-f.x,y-f.y)>48);
@@ -802,7 +839,7 @@ function reportWave(result){
  reportTimer=setTimeout(()=>report.hidden=true,6500);
 
 }
-function newGame(){army.reset();campaign=Progress.create();roundLedger=null;awards=Economy.totals();$("report").hidden=true;chief=null;mason.reset();hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=gameRandom(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
+function newGame(){army.reset();campaign=Progress.create();roundLedger=null;awards=Economy.totals();$("report").hidden=true;chief=null;mason.reset();hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=gameRandom(510);buildings=[{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Town.residents(KX,KY);focus();message("");sync();}
 function defeat(){
  ended=true;active=false;mode=hover=selected=null;
  Sound.stop();pts.clear();gesture=null;
@@ -1019,39 +1056,6 @@ function stoneFace(a,b,height,light,seed){
  }
  c.restore();
 }
-function innerDefences(rank=ranks.wall){
- const rim=[[-294,-105],[-120,-271],[120,-271],[294,-105]];
- for(let i=0;i<3;i++){
-  const a=rim[i],b=rim[i+1];
-  if(shadows)poly(c,[a,b,[b[0]+15,b[1]+35],[a[0]+15,a[1]+35]],"#392c2050");
-  stoneFace(a,b,10+rank*2,i!==2,198+i);
-  path(c,[a,b],"#d4cbb9",2.5);
- }
- // Covered stores occupy the strip between the patrol path and curtain wall.
- for(const side of [-1,1]){
-  const y=side*244;
-  for(const x of [-55,55]){
-   if(shadows)box(x-27,y-10,63,26,"#443b2e66","#53483366");
-   box(x-31,y-12,62,24,"#514536");
-   for(let j=0;j<12;j++){
-    c.fillStyle=j%3?"#8b6a48":"#9d805a";
-    c.fillRect(x-30+j*5,y-11,4.4,21);
-   }
-   for(const d of [-27,0,27])box(x+d-1.5,y-12,3,23,"#584332");
-   path(c,[[x-31,y-11],[x+31,y-11]],"#bc9f74",1.6);
-  }
- }
- // Masonry well and timber winding beam.
- const x=156,y=-64;
- if(shadows)ellipse(c,x+5,y+7,17,15,"#352b214f");
- ellipse(c,x,y,15,15,"#56554b");ellipse(c,x,y-3,14,14,"#c4bca8");
- ellipse(c,x,y-3,10,10,"#373f3d");ellipse(c,x,y,9,7,"#566965");
- for(let i=0;i<10;i++){
-  const a=i*TAU/10;
-  path(c,[[x+10*Math.cos(a),y-3+10*Math.sin(a)],[x+14*Math.cos(a),y-3+14*Math.sin(a)]],"#736c5c",1);
- }
- path(c,[[x-15,y-4],[x+15,y-4]],"#533e29",3);
-}
 function wallFootings(rank=ranks.wall){
  const points=[[-354,129],[-145,332],[145,332],[354,129]];
  for(let i=0;i<3;i++)stoneFace(points[i],points[i+1],9+rank*3,i===0,320+i);
@@ -1142,59 +1146,27 @@ function wallSteps(){
  }
 }
 function innerCourt(rank=ranks.hall){
- const rng=rand(982);
- const oct=(x,y)=>[[x,y*.42],[x*.42,y],[-x*.42,y],[-x,y*.42],
-                  [-x,-y*.42],[-x*.42,-y],[x*.42,-y],[x,-y*.42]];
- poly(c,oct(294,272),"#998866");
+ const random=rand(711);
+ poly(c,[[294,115],[119,272],[-119,272],[-294,115],[-294,-115],[-119,-272],[119,-272],[294,-115]],"#897950");
  c.save();c.clip();
- const dirt=rand(711);
- if(rank<5){
-  c.fillStyle="#92744f";c.fillRect(-300,-280,600,560);
-  for(let i=0;i<320;i++){
-   const x=dirt()*600-300,y=dirt()*560-280;
-   ellipse(c,x,y,8+dirt()*38,4+dirt()*23,i%3?"#d1ac751d":"#493b281f");
-  }
-  for(let i=0;i<2600;i++){
-   const x=dirt()*600-300,y=dirt()*560-280;
-   ellipse(c,x,y,.5+dirt()*2.2,.4+dirt(),i%3?"#49372352":"#efd09c65");
-  }
-  for(let i=0;i<62;i++){
-   const x=dirt()*530-265,y=dirt()*480-240;
-   if(Math.abs(y)<35||Math.abs(x)<40)continue;
-   for(let j=0;j<6;j++)ellipse(c,x+dirt()*10,y+dirt()*6,1,2,"#5b59288a");
-  }
+ for(let i=0;i<1100;i++){
+  const x=random()*600-300,y=random()*560-280;
+  ellipse(c,x,y,6+random()*34,4+random()*17,i%3?"#c9975f25":"#444c263b");
  }
- const paving=rand(406);
- for(let row=-25;row<=25;row++)for(let col=-16;col<=16;col++){
-  c.fillStyle=["#b6a583","#bfae8c","#b4a382","#bbaa89"][Math.floor(rng()*4)];
-  const x=col*20+(row%2)*10,y=row*12;
-  const m=Math.hypot(x+10,y+6);
-  const scatter=paving()*28;
-  if(rank===1)continue;
-  if(rank===2&&!(m<116+scatter||x<0&&Math.abs(y+6)<scatter*.72&&paving()>.29))continue;
-  if(rank===3&&m>131+scatter&&Math.min(Math.abs(y+6),Math.abs(x+10))>18)continue;
-  if(rank===4&&m>206+scatter&&Math.min(Math.abs(y+6),Math.abs(x+10))>30)continue;
-  c.fillRect(x,y,19.4,11.4);
-  for(let i=0;i<4;i++){
-   c.fillStyle=i%2?"#563d221e":"#ffe6b326";
-   c.fillRect(x+rng()*18,y+rng()*10,1+rng()*3,1.3);
+ for(let i=0;i<6400;i++){
+  c.fillStyle=i%2?"#ede0a344":"#3f351c44";
+  c.fillRect(random()*600-300,random()*560-280,random()*3+1,1.3);
+ }
+ for(const s of [-1,1]){
+  for(const [v,end,width] of [[false,294,23],[true,272,18]]){
+   c.save();c.rotate((v?Math.PI/2:0)+(s<0?Math.PI:0));
+   path(c,[[204,0],[end,0]],"#b69b6b",width);
+   for(let i=204;i<end-7;i+=7)for(let y=-width/2;y<width/2-2;y+=4){
+    c.fillStyle=rank>=3?(random()<.5?"#bba98b":"#c3af91"):"#91734555";
+    c.fillRect(i,y,6.3,rank>=3?3.5:1);
+   }
+   c.restore();
   }
- }
- // Paved perimeter path and the four approaches to the main hall.
- if(rank>=3)for(const [w,color] of [[43,"#81745c"],[39,"#d1c19f"],[34,"#ab9b7c"]]){
-  const ring=oct(226,208);
-  if(rank>=4)path(c,[...ring,ring[0]],color,w);
-  path(c,[[-315,0],[315,0]],color,w);
-  path(c,[[0,-280],[0,280]],color,w);
- }
- if(rank>=3)for(let i=-16;i<=16;i++){
-  c.fillStyle="#695d483e";
-  c.fillRect(i*18,-17,1,34);c.fillRect(-17,i*18,34,1);
- }
- for(let i=0;i<2100;i++){
-  const a=rng()*TAU,r=191+rng()*55;
-  c.fillStyle=i%2?"#5e4d3726":"#eddbad4d";
-  c.fillRect(Math.cos(a)*r*1.04,Math.sin(a)*r,2+rng()*3,1.6);
  }
  c.restore();
 }
@@ -1212,101 +1184,7 @@ function westGate(rank=ranks.gate){
  }
  c.restore();
 }
-function hallRoof(x,y,w,h){
- c.save();c.translate(x,y);
- const l=-w/2,r=w/2,t=-h/2,b=h/2,a=Math.max(0,(w-h)*.5);
- const faces=[
-  [[[l,t],[r,t],[a,0],[-a,0]],"#707978"],
-  [[[l,b],[r,b],[a,0],[-a,0]],"#394546"],
-  [[[l,t],[l,b],[-a,0]],"#526362"],
-  [[[r,t],[r,b],[a,0]],"#303837"]
- ];
- for(const [pts,color] of faces){
-  poly(c,pts,color,"#293840");c.save();c.clip();
-  for(let j=t+4;j<b;j+=5){
-   path(c,[[l,j],[r,j]],"#192b354d",1);
-   path(c,[[l,j+1],[r,j+1]],"#f2f0d320",1);
-   for(let i=l+((j-t)%10<5?4:9);i<r;i+=10){
-    c.fillStyle="#14252e36";c.fillRect(i,j-4,1,4);
-   }
-  }
-  c.restore();
- }
- for(const d of [-1,1])for(const s of [-1,1])
-  path(c,[[d*a,0],[d*r,s*b]],"#7b8078",2.5);
- path(c,[[-a,0],[a,0]],"#a8a797",3.5);
- c.restore();
-}
-function greatHall(rank=ranks.hall){
- const stage=Castle.stages[rank-1];
- // Raised limestone foundation with corner bastions and a slate hip roof.
- if(shadows)box(-123,-66,270,169,"#483e3059","#54473755");
- stoneFace([-132,79],[132,79],20,true,171);
- box(-132,-79,264,168,"#69685d");
- box(-132,-84,264,163,stage.stone,"#54554f");
- box(-123,-75,246,145,"#77796c");
- for(const s of [-1,1]){
-  for(let i=-88;i<=88;i+=22){
-   if(Math.abs(i)<30)continue;
-   box(i-5,s*68-6,10,12,"#353c3a","#d0c7ae");
-  }
-  for(let j=-38;j<=38;j+=19)box(112*s-5,j-4,10,8,"#3d4441","#c4bca7");
- }
- hallRoof(0,-4,210,106);
- for(const x of rank<3?[-39,39]:[-76,-39,39,76]){
-  poly(c,[[x-8,43],[x-8,32],[x,25],[x+8,32],[x+8,43]],"#a19e8e","#343930");
-  box(x-3,33,6,9,"#232b29");
-  path(c,[[x-10,32],[x,24],[x+10,32]],"#373f41",3);
- }
- for(const x of [-62,62]){
-  box(x-5,-46,17,23,"#26292577","#24262544");
-  box(x-8,-51,14,17,"#999587");
-  box(x-9,-55,16,12,"#c4bdab");
-  box(x-6,-52,10,6,"#3d3f37");
- }
- for(const x of [-115,115])for(const y of [-67,65]){
-  box(x-21,y-20,42,42,"#77776c");
-  box(x-21,y-23,42,42,stage.stone);
-  if(rank>=2)hallRoof(x,y-2,24+rank*2,24+rank*2);
-  else box(x-12,y-12,24,24,"#595b51");
-  for(const a of [-1,1])for(const b of [-1,1])
-   box(x+a*17-4,y+b*17-6,8,8,"#d5ceba","#777469");
- }
- // West entry and southern stair loggia.
- box(-143,-20,22,40,"#504034");
- for(let j=0;j<6;j++)box(-163+j*5,-19,5,38,"#ccc1a9","#87816e");
- for(let j=0;j<6;j++)box(-26,85+j*5,52,5,"#c6bda8","#8e8777");
- box(-32,53,64,35,"#c6bfab");
- box(-16,62,32,25,"#40342b");
- for(let j=-12;j<=12;j+=6)box(j-2,64,5,22,"#895938","#503829");
- for(const x of [-25,25])box(x-5,58,10,29,"#ddd4bd","#736d61");
- hallRoof(0,51,74,26);
- if(rank>=3)for(const x of [-57,57]){
-  poly(c,[[x-9,56],[x+9,56],[x+9,89],[x,98],[x-9,89]],"#772e27","#5a3024");
-  path(c,[[x-6,61],[x+6,61]],"#d3af64",2);
-  poly(c,[[x,67],[x+4,74],[x,81],[x-4,74]],"#f3cd73");
- }
- if(rank<=2){
-  box(-132,-84,264,165,rank===1?"#141e1f92":"#24262255");
-  const rng=rand(821);
-  for(let j=0;j<(3-rank)*9;j++){
-   const x=rng()*184-92,y=rng()*74-42;
-   path(c,[[x,y],[x+5,y+5],[x+11,y+2],[x+15,y+9]],"#161d1bd1",2);
-   box(x,y,6,4,"#615f4880");
-  }
- }else if(rank>=4){
-  for(const s of [-1,1]){
-   path(c,[[s*46,-4],[s*105,47]],"#bd9e64",2);
-   path(c,[[s*46,-4],[s*105,-55]],"#bd9e64",2);
-   if(rank===5)for(const y of [-67,65]){
-    ellipse(c,s*115,y,14,14,"#2b3639");
-    ellipse(c,s*115,y,11,11,"#7e3828");
-    poly(c,[[s*115,y-9],[s*120,y],[s*115,y+9],[s*110,y]],"#e1ba68");
-   }
-  }
-  path(c,[[-46,-4],[46,-4]],"#d6b471",3);
- }
-}
+function greatHall(rank=ranks.hall){Town.hall(c,rank)}
 function gatePanels(rank=ranks.gate){
  const stage=Castle.stages[rank-1];
  if(rank>=3)for(const post of [12,22])path(c,[[post,-25],[post,25]],"#40382b",3);
@@ -1356,8 +1234,8 @@ function standard(torn,fall,rank=ranks.hall){
 function keep(){
  c.save();c.translate(KX,KY);
  c.save();c.scale(fortScale,fortScale);
- curtainWall();wallFootings();innerCourt();innerDefences();wallSteps();
- c.restore();c.translate(gateX-KX,0);c.scale(fortScale,gateScale);westGate();
+ curtainWall();wallFootings();innerCourt();wallSteps();
+ c.restore();Town.paint(c,ranks.hall);c.translate(gateX-KX,0);c.scale(fortScale,gateScale);westGate();
  c.restore();
  for(const [x,y] of Castle.corners){
   c.save();c.translate(KX+x*fortScale,KY+y*fortScale);
@@ -1439,7 +1317,7 @@ const army=createArmy({X:KX,Y:KY,$,cell,gx,gy,dist,cols,nav,visible,active:()=>a
   }
  },
  clear(){mode=selected=hover=null;sync()},
- pick(m){mode=m;if(m==="camp"){cx=KX;cy=KY;z=Math.min(2,Math.min(W,H)/790);cy=KY+22;clamp()}sync()}
+ pick(m){mode=m;if(m==="camp"){cx=KX;cy=KY;z=Math.min(2,Math.min(W/550,H/480));cx=KX-170;cy=KY+95;clamp()}sync()}
 });
 function updateHedgeRoutes(){
  army.invalidate();
@@ -1451,6 +1329,7 @@ function routes(){
  dist.fill(0);
  for(let i=0;i<fixed.length;i++)if(fixed[i])dist[i]=-1;
  for(const b of buildings)block(dist,b.x,b.y,b.type==='tower'?26:42,b.type==='tower'?26:40);
+ Town.block(dist,cell,KX,KY);
  if(army.camp)block(dist,army.camp.x,army.camp.y,35,26);
  nav.geometry(fortScale,gateHP,day);
  nav.flood();nav.remember();nav.obstacles(hedges.list);
@@ -1768,15 +1647,7 @@ function update(dt){if(paused||ended)return;clock+=dt;impacts.tick(clock);
  }
  // A newer wave or siege notification takes precedence over completion.
  if(announcedSite&&!announcedSite.work)message("Башня готова · Ур. "+announcedSite.level+"/5");
-for(const p of people){
- const angle=p.phase+clock*.18;
- if(!p.route)p.route=Math.atan2(p.y-KY,p.x-KX);
- const v=Math.max(0,Math.sin(angle)*(1.25+.75*Math.sin(p.phase)));
- p.route+=dt*v*.12;
- const dx=KX+Math.cos(p.route)*214-p.x,dy=KY+Math.sin(p.route)*214-p.y;
- steer(p,Math.atan2(dy,dx),Math.min(46,Math.hypot(dx,dy)*2,v*26),dt);
- p.attack=v?0:.15+.14*Math.sin(clock*3+p.phase);
-}
+for(const p of people)Town.walk(p,KX,KY,dt,steer);
 if(active){
  // Keep spawn timers, archers, arrows and siege damage on the 60 Hz clock.
  // Before contact use a 30 Hz movement clock. The camera never selects
@@ -1819,6 +1690,7 @@ if(active){
   if(won){
    paused=true;accumulator=0;
    if($("armyPanel").open)$("armyPanel").close();
+ if($("warehouse").open)$("warehouse").close();
  if(council.open)council.close();
    if(picker.open)picker.close();
    $("triumph").showModal();
@@ -1843,6 +1715,7 @@ function collapse(){
  if(picker.open)picker.close();
  logProgress();running=false;saves.finish(day);
  if($("armyPanel").open)$("armyPanel").close();
+ if($("warehouse").open)$("warehouse").close();
  if(council.open)council.close();
  ended=true;active=false;collapsing=true;mode=hover=selected=null;
  pts.clear();gesture=null;
@@ -1889,9 +1762,10 @@ function rebuildView(){
   curtainWall(rank,0);wallFootings(rank);
  });
  surface("court","hall",600,560,innerCourt);
- surface("stores","wall",640,600,rank=>{innerDefences(rank);wallSteps();});
+ surface("stores","wall",640,600,wallSteps);
  siege.scars(c);
  c.restore();
+ surface("town","hall",730,660,rank=>Town.paint(c,rank));
  c.save();c.translate(-354*size,0);c.scale(size,width);
  surface("gate","gate",144,104,westGate);
  c.drawImage(model(false,"gate"),-48,-48,96,96);
@@ -1921,17 +1795,17 @@ function rebuildView(){
 }
 function fortress(){
  if(renovation.seconds){rebuildView();return;}
- const scale=z>1?2:1;
+ const scale=z>1?2:z<.48?.5:1;
  if(!castleLayers.has(scale)){
   const image=document.createElement("canvas");
-  image.width=image.height=944*scale;
+  image.width=image.height=1120*scale;
   const front=c;
   try{
-   c=image.getContext("2d");c.scale(scale,scale);c.translate(472-KX,472-KY);
+   c=image.getContext("2d");c.scale(scale,scale);c.translate(560-KX,560-KY);
    keep();castleLayers.set(scale,image);
   }finally{c=front;}
  }
- c.drawImage(castleLayers.get(scale),KX-472,KY-472,944,944);
+ c.drawImage(castleLayers.get(scale),KX-560,KY-560,1120,1120);
  if(wallHP<wallMax){
   c.save();c.translate(KX,KY);c.scale(fortScale,fortScale);siege.scars(c);c.restore();
  }
@@ -1971,10 +1845,18 @@ function drawUnits(){
 }
 function draw(){c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-cx,-cy);landscape();Atmosphere.land(c,cx,cy,z,W,H,paintTree);
 if(selected?.type==="tower"){ellipse(c,selected.x,selected.y,roles.stats(selected).range,roles.stats(selected).range,"#f2d98922");c.strokeStyle="#f2d989";c.lineWidth=1/z;c.stroke();}
-if(visible(KX,KY,472)){fortress();siege.effects(c,fortScale);}army.paint(c,z,mode);for(const b of buildings)if(visible(b.x,b.y))building(b);
+if(visible(KX,KY,560)){fortress();siege.effects(c,fortScale);}army.paint(c,z,mode);for(const b of buildings)if(visible(b.x,b.y))building(b);
 for(const b of hedges.debris)if(visible(b.x,b.y))hedges.draw(c,b,z);
 for(const b of hedges.list)if(visible(b.x,b.y))hedges.draw(c,b,z);
 impacts.ground(c,clock,z,visible,Characters.fallen);drawUnits();impacts.air(c,clock,z,visible);
+if(visible(KX,KY,430)&&!ended&&!mode&&!Menu.active&&z>.18){
+ const badge=(i,x,y)=>{
+  const size=Math.max(16,Math.min(52,23/z));
+  c.drawImage(Town.icons[i],x-size/2,y-36-size/2,size,size);
+ };
+ badge(0,KX-244,KY-103);badge(1,KX+245,KY-106);
+ if(army.camp)badge(2,army.camp.x,army.camp.y);
+}
 construction.particles(c,z);
 if(selected?.type==="tower"&&selected.work)construction.progress(c,selected,z);
 if(mode==="hedge"&&hover){
@@ -2073,12 +1955,14 @@ function snapshot(){
    work:w?{to:w.to,tick:w.tick,beat:w.beat,role:w.role}:null});
  }
  const jobs=Array.from(renovation.jobs.values(),({key,ticks,beat,beatIndex})=>({key,ticks,beat,beatIndex}));
- return {day,army:army.snapshot(),campaign:{...campaign},awards:{...awards},formation:Waves.version,completed:day-1,gold:resources.gold,played,clock,rate,cleared,built,earn,
+ return {layout:25,day,army:army.snapshot(),campaign:{...campaign},awards:{...awards},formation:Waves.version,completed:day-1,gold:resources.gold,played,clock,rate,cleared,built,earn,
   seed:random.state(),moveSerial,front,travelTime,lastMove,ranks:{...ranks},gateHP,hallHP,
   walls:siege.walls.map(s=>s.hp),guards:guards.map(b=>b.cd),jobs,sites,master:mason.snapshot()};
 }
 function validRun(d){
  if(!army.valid(d?.army))return false;
+ if(d?.layout!==undefined&&d.layout!==25)return false;
+ if(d?.layout===25&&d.army&&!Town.site(d.army.camp.x-KX,d.army.camp.y-KY))return false;
  if(d?.campaign!==undefined&&(!Progress.validRun(d.campaign)||!d.gateHP&&d.campaign.gate===true))return false;
  const num=(n,max=1e12,min=0)=>Number.isFinite(n)&&n>=min&&n<=max;
  const int=(n,max=1e12,min=0)=>Number.isSafeInteger(n)&&num(n,max,min);
@@ -2110,6 +1994,7 @@ function validRun(d){
   if((!tower&&b.type!=="hedge")||!int(b.level,5,tower?1:0)||
      !num(b.x,MW-55,55)||!num(b.y,MH-55,55)||Math.hypot(b.x-KX,b.y-KY)<=475||occupiedSites.has(id))return false;
   occupiedSites.add(id);
+  if(d.layout===25&&!Town.outside(b.x-KX,b.y-KY))return false;
   if(tower?!num(b.cd,1):(!num(b.angle,TAU)||b.x%20||b.y%20||
      (b.level?!(num(b.hp,hedges.levels[b.level].hp)&&b.hp>0):b.hp!==0||!w)))return false;
   const validRole=k=>typeof k==="string"&&Object.prototype.hasOwnProperty.call(roles.types,k);
@@ -2127,6 +2012,28 @@ function validRun(d){
  return true;
 }
 function restoreRun(d){
+ let moved=0;
+ if(d.layout!==25){
+  d=JSON.parse(JSON.stringify(d));
+  const camp=d.army?.camp;
+  if(camp&&!Town.site(camp.x-KX,camp.y-KY)){camp.x=KX-240;camp.y=KY+100;moved++}
+  for(const b of d.sites){
+   if(Town.outside(b.x-KX,b.y-KY))continue;
+   const tower=b.type==="tower";
+   // Project outwards first. Keep the offset along the wall whenever possible.
+   const ax=Math.round(b.x/20)*20,ay=Math.round(b.y/20)*20;
+   search:for(let r=20;r<Math.max(MW,MH);r+=20){
+    for(let offset=0;offset<=r;offset+=20)for(const sign of [-1,1]){
+     const t=offset*sign;
+     for(const [x,y] of [[ax+r,ay+t],[ax-r,ay+t],[ax+t,ay+r],[ax+t,ay-r]]){
+      if(!Town.outside(x-KX,y-KY)||!clearGround(x,y,!tower)||tower&&x<=ENTRY+40&&Math.abs(y-mainY(x))<=87)continue;
+      if(buildings.some(a=>Math.hypot(x-a.x,y-a.y)<80)||d.sites.some(a=>a!==b&&Math.hypot(x-a.x,y-a.y)<65))continue;
+      b.x=x;b.y=y;moved++;break search;
+     }
+    }
+   }
+  }
+ }
  army.restore(d.army);
  campaign=Progress.create(d);
  awards=d.awards?{...d.awards}:Economy.totals();
@@ -2153,7 +2060,17 @@ function restoreRun(d){
   }
   if(work){b.work.tick=work.tick;b.work.beat=work.beat;}
  }
- routes();$("speed").textContent="×"+rate;Sound.speed(rate);sync();
+ routes();
+ if(d.layout!==25)for(const o of [...army.units,...army.groups]){
+  if(dist[cell(o.x,o.y)]>0)continue;
+  let best=Infinity,bx=o.x,by=o.y;
+  for(let x=KX-600;x<=KX+600;x+=20)for(let y=KY-600;y<=KY+600;y+=20){
+   const distance=(x-o.x)**2+(y-o.y)**2;
+   if(distance<best&&dist[cell(x,y)]>0){best=distance;bx=x;by=y}
+  }
+  o.x=bx;o.y=by;
+ }
+ $("speed").textContent="×"+rate;Sound.speed(rate);sync();return moved;
 }
 let running=false,saves,pending,saveNoticeTimer,working=false;
 function notify(text){
@@ -2176,7 +2093,10 @@ function change(){
 }
 function startRun(data){
  newGame();running=true;working=false;
- if(data){restoreRun(data);logProgress();}
+ if(data){
+  const moved=restoreRun(data);logProgress();
+  if(data.layout!==25){checkpoint();if(moved&&!saves.warning)notify("Новая планировка · Перенесено построек: "+moved+". Уровни и золото сохранены.")}
+ }
  else notify(saves.write(snapshot(),true)?"Сохранено":saves.warning);
  focus();prev=0;draw();
  if(document.hidden)pauseRun();
@@ -2189,6 +2109,7 @@ function pauseRun(){
  paused=true;prev=accumulator=0;pts.clear();gesture=null;
  Sound.suspend();if(active)logProgress();checkpoint();
  if($("armyPanel").open)$("armyPanel").close();
+ if($("warehouse").open)$("warehouse").close();
  if(council.open)council.close();
  if(picker.open)picker.close();
  $("resumeGame").showModal();

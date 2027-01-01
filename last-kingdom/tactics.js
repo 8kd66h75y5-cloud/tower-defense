@@ -8,24 +8,13 @@ function createTactics(env,groups,units,types,art){
  const rows=new Int8Array(5);
  const valid=(x,y)=>Math.abs(x-X)<=1200&&Math.abs(y-Y)<=1200;
  // Defenders may use the wicket in the gatehouse. The orc field remains sealed.
- // Mask the well and covered stores at the current fortress scale.
- const yard=new Uint8Array(dist.length);
- function refreshYard(){
-  const scale=env.scale();
-  for(let u=-200;u<=200;u+=20)for(let v=-300;v<=300;v+=20){
-   const x=u/scale,y=v/scale;
-   yard[cell(X+u,Y+v)]=Math.abs(Math.abs(x)-55)<38&&Math.abs(Math.abs(y)-244)<19||
-    (x-156)**2+(y+64)**2<21*21;
-  }
- }
  function pass(i){
-  if(yard[i])return false;
   if(dist[i]>0)return true;
   const dx=gx(i)-env.gateX();
-  return Math.abs(gy(i)-Y)<=20&&dx>=-24&&dx<=76;
+  return Math.abs(gy(i)-Y)<=20&&dx>=-24&&dx<=66*env.scale()+2;
  }
  function point(x,y){
-  const i=cell(x,y);return valid(x,y)&&!yard[i]&&dist[i]>0&&!env.nav.owners[i];
+  const i=cell(x,y);return valid(x,y)&&dist[i]>0&&!env.nav.owners[i];
  }
  function nearby(x,y){
   const id=cell(x,y);
@@ -59,7 +48,7 @@ function createTactics(env,groups,units,types,art){
   let prev=cell(x,y);
   for(let i=1;i<=n;i++){
    const j=cell(x+(u-x)*i/n,y+(v-y)*i/n);
-   if(combat?dist[j]<=0||yard[j]:!pass(j))return false;
+   if(combat?dist[j]<=0:!pass(j))return false;
    if(Math.abs(j-prev)>1&&Math.abs(j-prev)!==cols){
     const dx=j%cols-prev%cols;
     if(!pass(prev+dx)||!pass(j-dx))return false;
@@ -69,7 +58,7 @@ function createTactics(env,groups,units,types,art){
   return true;
  }
  function home(i,site=env.site()){
-  const x=X+[-215,0,215,0,-200][i],y=Y+[0,-184,0,184,105][i];
+  const x=X+[-215,0,215,0,-200][i],y=Y+[0,-184,0,184,42][i];
   if(site&&Math.hypot(x-site.x,y-site.y)<112){
    // Do not rally an entire platoon around its own training doors.
    return {x:X+(site.x>=X?-121:121),y:Y+(site.y>=Y?179:-179)};
@@ -196,5 +185,5 @@ function createTactics(env,groups,units,types,art){
   for(const s of units)bins[s.bin]=0;
   if(moving&&serial%15===0)Sound.play("boots",moving);
  }
- return {home,step,engage,order,point,invalidate(){stamp++;refreshYard()}};
+ return {home,step,engage,order,point,invalidate(){stamp++;}};
 }

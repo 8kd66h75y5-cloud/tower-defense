@@ -22,7 +22,8 @@ function createArmy(env){
   panel.close();
  }
  // Keep the entire footprint inside the smallest curtain wall, clear of the keep and gate.
- function site(x,y){
+ function site(x,y){return x%20===0&&y%20===0&&Town.site(x-X,y-Y)}
+ function legacySite(x,y){
   const u=Math.abs(x-X),v=Math.abs(y-Y);
   return x%20===0&&y%20===0&&u<=220&&v<=200&&u+v<=320&&
    (v>=180||u>=220)&&!(x<X&&v<80);
@@ -131,7 +132,7 @@ function createArmy(env){
  $("campUp").onclick=upgrade;
  function paint(c,z,mode){
   if(mode==="camp"){
-   for(let x=X-220;x<=X+220;x+=20)for(let y=Y-200;y<=Y+200;y+=20)if(site(x,y)){
+   for(let x=X-260;x<=X-220;x+=20)for(let y=Y+80;y<=Y+140;y+=20)if(site(x,y)){
     c.fillStyle="#cfe38488";c.fillRect(x-9,y-9,18,18);
    }
   }
@@ -161,7 +162,7 @@ function createArmy(env){
   const int=(v,n)=>Number.isSafeInteger(v)&&v>=0&&v<=n;
   const loc=(s,r)=>Number.isFinite(s.x)&&Number.isFinite(s.y)&&Math.abs(s.x-X)<=r&&Math.abs(s.y-Y)<=r;
   const b=d.camp;
-  if(d.version!==1||!b||!site(b.x,b.y)||!int(b.level,5)||!int(b.ticks,(tiers[b.level+1]?.sec||0)*60)||
+  if(d.version!==1||!b||(!site(b.x,b.y)&&!legacySite(b.x,b.y))||!int(b.level,5)||!int(b.ticks,(tiers[b.level+1]?.sec||0)*60)||
     (!b.level&&!b.ticks)||!int(d.group,4)||!int(d.timer,90)||!int(d.serial,1e9)||
     !Array.isArray(d.groups)||d.groups.length!==5||!d.groups.every(s=>s&&loc(s,1200)&&int(s.mode,2))||
     !Array.isArray(d.queue)||!Array.isArray(d.units)||d.queue.length+d.units.length>tiers[b.level].cap)return false;
