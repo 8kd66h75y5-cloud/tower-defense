@@ -117,3 +117,14 @@
  #roleRows section{display:block}
  #roleRows button{display:block;width:100%;margin-top:5px}
 }
+#report{
+ position:fixed;left:50%;transform:translateX(-50%);top:calc(68px + env(safe-area-inset-top));
+ width:max-content;max-width:92vw;white-space:pre-line;text-align:center;pointer-events:none;
+ font:12px/1.55 system-ui;color:#edce95;background:#141910ed;border:1px solid #927952;
+ border-radius:7px;padding:6px 12px;animation:reportFade 6.5s both
+}
+#report::first-line{font-weight:bold;color:#fff4d7}
+@keyframes reportFade{0%,100%{opacity:0}5%,90%{opacity:1}}
+#victoryTotal{display:block;font:14px/1.5 system-ui;white-space:pre-line}
+#masterName{margin-top:0}
+#priority{max-width:100%}

@@ -24,12 +24,13 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  </button>
  <div id="message" role="status" hidden></div>
 </div>
+<output id="report" hidden></output>
 <aside id="forecast" hidden role="status"><strong id="eventName"></strong><div id="eventList"></div></aside>
 <div id="bossBar" hidden><span>Вождь Железной Орды</span><progress id="bossHP" aria-label="Здоровье вождя"></progress></div>
 <dialog id="triumph" aria-labelledby="triumphTitle">
  <h2 id="triumphTitle">Осада снята</h2>
  <p>Вождь Железной Орды пал. Королевство выдержало 30 волн.</p>
- <strong>Награда за вождя · 300 золота</strong>
+ <strong id="victoryTotal"></strong>
  <button id="endless">Продолжить в бесконечном режиме</button>
  <button id="toMenu">Главное меню</button>
 </dialog>
@@ -44,7 +45,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
  <div id="branches"></div><section id="mason">
   <div><h3 id="masterName"></h3><p id="masterStats"></p><p id="masterNext"></p></div>
   <button class="purchase" id="masterBuy"></button>
-  <label>Авторемонт <select id="priority"><option value="gate">Сначала ворота</option><option value="wall">Сначала стены</option></select></label>
+  <label>Авторемонт <select id="priority"><option value="gate">Сначала ворота</option><option value="wall">Сначала стены</option><option value="damage">Наибольший % потерь</option></select></label>
  </section>
  <button id="leave">В главное меню</button>
 </dialog>
@@ -114,7 +115,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <script src="weather.js?v=10"></script>
 <script src="atmosphere.js?v=151"></script>
 <script src="hedgehogs.js?v=19.1"></script>
-<script src="mason.js?v=20"></script>
+<script src="mason.js?v=22"></script>
 <script src="waves.js?v=21"></script>
 <script src="siege.js?v=21"></script>
 <script src="frontier.js?v=19.1"></script>
@@ -126,6 +127,7 @@ button{min-height:39px;min-width:36px;background:#232e27f5;border-color:#918460}
 <script src="characters.js?v=21"></script>
 <script src="crowd.js?v=22"></script>
 <script src="effects.js?v=14"></script>
+<script src="economy.js?v=22"></script>
 <script src="specializations.js?v=22"></script>
 <script src="construction.js?v=22"></script>
 <script src="save-system.js?v=20"></script>
@@ -730,7 +732,21 @@ $("upgrade").onclick=()=>{
 };
 const construction=createConstruction(paintTower,visible);
 const impacts=createImpacts();
-function newGame(){chief=null;mason.reset();hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=gameRandom(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
+let roundLedger=null,awards=Economy.totals(),reportTimer;
+function reportWave(result){
+ const {day,kills,gold,lost,awards}=result;
+ const names={intact:"Безупречная оборона",safe:"Неприступная крепость",special:"Особая волна"};
+ const extras=[];
+ for(const key in awards)if(awards[key])extras.push(names[key]+" +"+Economy.bonuses[key]);
+ if(day===30)extras.push("Вождь +300");
+ const report=$("report");
+ report.textContent="Волна "+day+" · Побеждено "+kills+" · Золото +"+gold+" · Потери построек "+lost+
+  "\n"+(extras.join(" · ")||"Без бонусов");
+ clearTimeout(reportTimer);report.hidden=false;
+ reportTimer=setTimeout(()=>report.hidden=true,6500);
+ if(day===30)$("victoryTotal").textContent=report.textContent;
+}
+function newGame(){roundLedger=null;awards=Economy.totals();$("report").hidden=true;chief=null;mason.reset();hedges.reset();renovation.reset();construction.reset();front=travelTime=moveSerial=0;lastMove=1/60;impacts.reset();frozenView=null;collapsing=false;$("bottom").hidden=false;Sound.stop();rate=2;accumulator=0;$("speed").textContent="×2";selected=null;resources={gold:160};setCastle(true);played=built=0;day=1;active=false;spawned=0;spawnTimer=0;ended=false;paused=false;mode=null;hover=null;clock=0;earn=0;foes=[];crowd.rebuild(foes);arrows=[];remaining=0;cleared=0;random=gameRandom(510);buildings=[{type:"house",x:KX+453,y:KY-210},{type:"house",x:KX+470,y:KY-90},{type:"house",x:KX+410,y:KY+240},{type:"farm",x:KX+550,y:KY+390},{type:"farm",x:KX-440,y:KY-450}];routes();people=Array.from({length:24},(_,i)=>({x:KX+Math.cos(i)*214,y:KY+Math.sin(i)*214,phase:i*1.7}));focus();message("");sync();}
 function defeat(){
  ended=true;active=false;mode=hover=selected=null;
  Sound.stop();pts.clear();gesture=null;
@@ -1476,16 +1492,16 @@ function planMove(f,dt){
     if(f.hp<=1e-8){f.hp=0;impacts.hit(f,clock,f.x-b.x,f.y-b.y,true);reward(f);}
    }
    b.hp-=damage;
-   if(b.hp<=0){hedges.remove(b);if(selected===b)selected=null;}
+   if(b.hp<=0){if(roundLedger)roundLedger.lost++;hedges.remove(b);if(selected===b)selected=null;}
   }
   else if(goal===9)hallHP=Math.max(0,hallHP-damage);
   else if(goal===4){
    gateHP=Math.max(0,gateHP-damage);
-   if(!gateHP){routes();message("Ворота пали. Защитите ратушу!");}
+   if(!gateHP){if(roundLedger)roundLedger.breaches++;routes();message("Ворота пали. Защитите ратушу!");}
   }else{
    const side=siege.sides[goal-1];
    siege.strike(side,damage,fortScale);
-   if(!side.hp){routes();message("Пролом · "+side.name);}
+   if(!side.hp){if(roundLedger)roundLedger.breaches++;routes();message("Пролом · "+side.name);}
   }
   return;
  }
@@ -1562,7 +1578,7 @@ function advance(dt){
 
  }
 }
-function reward(f){f.hp=0;Sound.play(f.kind,f);resources.gold+=2;earn+=2;cleared++;}
+function reward(f){f.hp=0;Sound.play(f.kind,f);const gold=Economy.bounty[f.kind];resources.gold+=gold;earn+=gold;cleared++;}
 function shoot(dt){
  for(const b of posts){
   if(b.work)continue;
@@ -1646,7 +1662,9 @@ function volley(){
  if(far)c.stroke();
  c.restore();
 }
-function wave(){if(renovation.seconds||Menu.active||active||ended||paused)return;checkpoint();mason.stop();routes();Sound.play(Waves.plan(day).event?"alarm":"horn");active=true;spawned=0;spawnTimer=0;remaining=waveSize();message("");sync();}
+function wave(){if(renovation.seconds||Menu.active||active||ended||paused)return;checkpoint();
+ $("report").hidden=true;roundLedger=Economy.begin(day,cleared,earn,hallHP);
+ mason.stop();routes();Sound.play(Waves.plan(day).event?"alarm":"horn");active=true;spawned=0;spawnTimer=0;remaining=waveSize();message("");sync();}
 function update(dt){if(paused||ended)return;clock+=dt;impacts.tick(clock);
  // Waves already scale the number of 60 Hz simulation steps. Between
  // waves scale only construction so the rest of the world keeps its pace.
@@ -1707,18 +1725,19 @@ if(active){
   for(let i=0;i<foes.length;i++)if(foes[i].hp>0)foes[live++]=foes[i];
   foes.length=live;
  }
- if(remaining===0&&foes.length===0){
+ if(!lab&&remaining===0&&foes.length===0&&roundLedger){
   const won=day===30&&chief&&chief.hp<=0;
   active=false;day++;mason.begin();
-  const prize=35+(won?300:0);
-  resources.gold+=prize;earn+=prize;chief=null;
+  const result=Economy.settle(roundLedger,cleared,earn,hallHP,won,awards);
+  roundLedger=null;resources.gold+=result.prize;earn+=result.prize;chief=null;
+  reportWave(result);
   checkpoint();
   if(won){
    paused=true;accumulator=0;
    if(council.open)council.close();
    if(picker.open)picker.close();
    $("triumph").showModal();
-  }else message("Волна отражена · +35 золота");
+  }
  }
 }
 }

@@ -4,8 +4,10 @@
 function createMason($,siege,X,Y){
  const tiers=[
   {speed:180,budget:2400,cost:0},
-  {speed:280,budget:4200,cost:150},
-  {speed:420,budget:7000,cost:320}
+  {speed:234,budget:4200,cost:100},
+  {speed:297,budget:7000,cost:200},
+  {speed:378,budget:10000,cost:350},
+  {speed:486,budget:15600,cost:600}
  ];
  const gate=siege.sides[3];
  let level,spent,job,ready,elapsed,initial,nextSound;
@@ -26,9 +28,9 @@ function createMason($,siege,X,Y){
  $("priority").onchange=release;
  function render(wallet,active){
   const next=tiers[level+1],current=tiers[level];
-  $("masterName").textContent="Мастер крепости "+["I","II","III"][level];
-  $("masterStats").textContent=current.speed+" HP/с · "+current.budget+" HP между волнами";
-  $("masterNext").textContent=next?"Далее "+next.speed+" HP/с · "+next.budget+" HP":"Максимальный уровень";
+  $("masterName").textContent="Мастер крепости "+["I","II","III","IV","V"][level];
+  $("masterStats").textContent=Math.round(current.speed/1.8)+"% · "+current.speed+" HP/с · "+current.budget+" HP между волнами";
+  $("masterNext").textContent=next?"Далее "+Math.round(next.speed/1.8)+"% · "+next.speed+" HP/с · "+next.budget+" HP":"Максимальный уровень";
   $("masterBuy").hidden=!next;
   $("masterBuy").disabled=active||!next||wallet.gold<next.cost;
   if(next)$("masterBuy").textContent="Улучшить · "+next.cost;
@@ -42,7 +44,9 @@ function createMason($,siege,X,Y){
    let wall=null;
    for(const s of siege.walls)if(s.hp<wallMax&&(!wall||s.hp<wall.hp))wall=s;
    const door=hp<gateMax?gate:null;
-   job=$("priority").value==="gate"?door||wall:wall||door;
+   const priority=$("priority").value;
+   const first=priority==="gate"||priority==="damage"&&door&&wall&&hp/gateMax<=wall.hp/wallMax;
+   job=first?door||wall:wall||door;
    if(!job)return hp;
    initial=job.hp;
   }
@@ -77,5 +81,5 @@ function createMason($,siege,X,Y){
    ({elapsed,initial,nextSound}=state.job);job.repair=state.job.repair;
   }
  }
- return {snapshot,restore,reset,begin,stop,advance,upgrade,render,get working(){return !!job;},get level(){return level;},get spent(){return spent;}};
+ return {tiers,snapshot,restore,reset,begin,stop,advance,upgrade,render,get working(){return !!job;},get level(){return level;},get spent(){return spent;}};
 }
